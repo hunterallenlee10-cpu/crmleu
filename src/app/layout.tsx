@@ -25,7 +25,16 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const theme = await getTheme();
   return (
     <html lang="en" data-theme={theme} className={`${hanken.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans">
+        {children}
+        <footer className="mt-auto px-5 pt-4 pb-24 text-center text-xs text-muted md:pb-6">
+          Built and operated by{" "}
+          <a href="https://leeenterprisesunlimited.com" target="_blank" rel="noopener" className="underline underline-offset-4">
+            Lee Enterprises Unlimited
+          </a>
+          .
+        </footer>
+      </body>
     </html>
   );
 }
