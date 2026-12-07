@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-line bg-surface-2">
+      <header className="sticky top-0 z-20 border-b border-line bg-surface-2 light:bg-surface/80 light:backdrop-blur-md light:backdrop-saturate-150">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-5">
           <Link href="/today" className="rounded-control text-base">
             <BrandName />

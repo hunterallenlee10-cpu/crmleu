@@ -126,35 +126,43 @@ h3 {
   --color-person-8: #b8c86a;
 }
 
+/*
+  Light: "Soft Daylight". Warm paper instead of cold grey, off-white cards that
+  lift off the page with a faint shadow instead of hard outlines, slate ink
+  instead of near-black, and a softer navy. Lower glare, same contrast rules:
+  fg and muted pass AA on every surface; faint is for non-essential marks.
+*/
 [data-theme="light"] {
   color-scheme: light;
-  --color-bg: #f6f7f9;
-  --color-surface: #ffffff;
-  --color-surface-2: #eef1f5;
-  --color-line: #dde2e8;
-  --color-line-strong: #c3cad3;
-  --color-fg: #0f1b2d;             /* navy ink */
-  --color-muted: #5b6675;
-  --color-faint: #6b7684;
-  --color-accent: #1e3a5f;         /* navy */
-  --color-accent-strong: #1e3a5f;
-  --color-accent-deep: #1e3a5f;
+  --color-bg: #f4f3ef;             /* warm paper */
+  --color-surface: #fdfcfa;        /* soft white, not pure */
+  --color-surface-2: #efede8;
+  --color-line: #e6e3dc;
+  --color-line-strong: #d4d0c7;
+  --color-fg: #1f2733;             /* slate ink */
+  --color-muted: #5b636f;
+  --color-faint: #7a808a;
+  --color-accent: #2c4a6e;         /* soft navy */
+  --color-accent-strong: #3a5c85;
+  --color-accent-deep: #243f5f;
   --color-on-accent: #ffffff;
-  --color-success: #1a744c;
-  --color-warning: #935a00;
-  --color-danger: #c1363b;
-  --color-danger-solid: #c1363b;
-  --color-info: #1f5fbf;
-  --color-violet: #5b46c4;
-  --color-person-1: #1f5fbf;
-  --color-person-2: #1a744c;
-  --color-person-3: #935a00;
-  --color-person-4: #5b46c4;
-  --color-person-5: #b4502f;
-  --color-person-6: #0e7482;
-  --color-person-7: #9c3b84;
-  --color-person-8: #5c7413;
-  --shadow-float: 0 8px 24px -6px rgb(15 27 45 / 0.16), 0 2px 6px -2px rgb(15 27 45 / 0.1);
+  --color-success: #1c7650;
+  --color-warning: #8c5806;
+  --color-danger: #b5383c;
+  --color-danger-solid: #b5383c;
+  --color-info: #2a62b5;
+  --color-violet: #5848b4;
+  --color-person-1: #2a62b5;
+  --color-person-2: #1c7650;
+  --color-person-3: #8c5806;
+  --color-person-4: #5848b4;
+  --color-person-5: #a94f2f;
+  --color-person-6: #12707c;
+  --color-person-7: #94407f;
+  --color-person-8: #5b7019;
+  --shadow-float: 0 10px 28px -8px rgb(31 39 51 / 0.14), 0 2px 6px -2px rgb(31 39 51 / 0.08);
+  /* Resting cards: barely there, just enough to sit them on the page. */
+  --shadow-card: 0 1px 2px rgb(31 39 51 / 0.04), 0 2px 8px -2px rgb(31 39 51 / 0.05);
 }
 
 body {
@@ -432,4 +440,40 @@ input[type="radio"] {
 /* Row hover. Unlayered so it also covers sticky cells that set their own background. */
 .data-table tbody tr:hover > td {
   background-color: var(--color-surface-2);
+}
+
+/* ---------------------------------------------------------------------------
+   Light theme finish. Colours come from the tokens above; these only soften
+   edges and add depth so the page is easier on the eyes. Dark is untouched.
+--------------------------------------------------------------------------- */
+[data-theme="light"] .card,
+[data-theme="light"] .table-wrap,
+[data-theme="light"] .rounded-card.bg-surface,
+[data-theme="light"] .rounded-modal.bg-surface {
+  box-shadow: var(--shadow-card);
+}
+[data-theme="light"] .btn-primary {
+  background: linear-gradient(180deg, var(--color-accent-strong) 0%, var(--color-accent) 100%);
+  border-color: var(--color-accent-deep);
+  box-shadow: 0 1px 2px rgb(31 39 51 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+[data-theme="light"] .btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+[data-theme="light"] .btn-secondary {
+  box-shadow: 0 1px 2px rgb(31 39 51 / 0.04);
+}
+[data-theme="light"] .chip-active {
+  border-color: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface));
+  color: var(--color-accent);
+}
+[data-theme="light"] .input {
+  border-color: var(--color-line-strong);
+}
+[data-theme="light"] .data-table th {
+  background: color-mix(in srgb, var(--color-surface-2) 60%, var(--color-surface));
+}
+[data-theme="light"] ::selection {
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
