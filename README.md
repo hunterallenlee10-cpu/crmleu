@@ -10,7 +10,8 @@ Stack: Next.js (App Router, TypeScript) + Tailwind, with Supabase for Postgres, 
 
 Permissions are enforced by Postgres row-level security (RLS) and triggers, not only by the UI. Everything is in `supabase/migrations/`.
 
-- **Reps** see and edit only leads where they are the owner.
+- **Reps** can see every lead on the team, with its full history and notes, but can only edit leads where they are the owner.
+  - On someone else's lead they can't change details, the stage or the follow-up date, log activity or add notes.
   - They can't reassign or delete leads.
   - They can't edit or delete activity entries.
   - They can't change their own role or commission rate.
@@ -210,14 +211,15 @@ Admins get an **Admin** tab with four pages:
 - Each person's open tasks (theirs plus whole-team ones) also show at the top of **Today**.
 
 **Ventures** (in the main nav, for everyone):
-- The page opens on a **map**: LEU sits in the middle and each venture (Websites, SEO / Google Rank, Ads, Crypto, Clothes...) is a branch around it. A busy branch is thicker and brighter, and a venture with no tasks is a faint dashed line.
+- One page, no tabs: the **map** on top and the **Team** org chart right under it. (Old `?view=list` and `?view=team` links still work; the second jumps to the Team chart.)
+- On the **map**, LEU sits in the middle and each venture (Websites, SEO / Google Rank, Ads, Crypto, Clothes...) is a branch around it. A busy branch is thicker and brighter, and a venture with no tasks is a faint dashed line.
 - **Dots are tasks** on that venture, coloured by who they're assigned to (grey for the whole team). The rings show when they're due: **Due now** (overdue or today) right by LEU, then **This week**, **This month**, **Later**, and **No date** out at the tip. Overdue dots get a red ring, and finished tasks join the core.
 - **Hover a venture's name** for its bubble: what the venture is, its lead and co-leads, its timeline (start → target date, how far along, days left), its status (Idea, Building, Live, Paused), and its tasks (progress, overdue count, what's next). **Open** shows it in the side panel; admins press **Edit** (or **Fill in details**) to change any of it.
-- The side panel shows the overview (open, overdue and done counts, what's due this week, every venture's progress), one venture (details, its tasks with checkboxes, and for admins **Add a task**), or one task. Hover a dot for its title and due date, click it to tick it off.
+- The side panel shows the overview (open, overdue and done counts, what's due this week, every venture's progress), one venture (details, its tasks with checkboxes, and for admins **Add a task**), or one task (admins get **Edit** and **Delete** there: title, details, venture, who it's for and due date). Hover a dot for its title and due date, click it to tick it off. On wide screens the panel is as tall as the map and scrolls inside.
 - Admins press **+** on a branch to add a task there, or pick a **Venture** when adding a task on the **Tasks** page. Venture tasks are ordinary tasks: they show on the Tasks page and on each person's **Today** page too.
-- **Edit ventures** (admins) renames, reorders, adds or removes branches.
-- Pick a person above the map to fade everyone else's dots (and narrow the list). **List** shows the same thing as cards. Phones get the same map (with bigger labels); tap a branch or dot and its details open below the map.
-- **Team** is the org chart: who reports to whom, each person's title, the ventures they lead (with their status colour) and how many open tasks they have. Everyone can see it; admins set titles and managers on **Admin → Team**. People with no manager and nobody under them are listed under "Not placed under anyone yet". On phones it's an indented list.
+- **Manage ventures** (admins) renames, reorders, adds or removes branches. Everything else about a venture and its tasks is edited right on the map.
+- Pick a person above the map to fade everyone else's dots. Phones get the same map (with bigger labels); tap a branch or dot and its details open below the map.
+- **Team** (under the map) is the org chart: who reports to whom, each person's title, the ventures they lead (with their status colour) and how many open tasks they have. Everyone can see it; admins set titles and managers on **Admin → Team**. People with no manager and nobody under them are listed under "Not placed under anyone yet". On phones it's an indented list.
 - **Leads and co-leads:** in a venture's **Edit details**, pick its **Lead** and tick off up to two **Co-leads**. Co-leads show when you open a venture (its bubble, side panel and the list view); they aren't on the Team chart.
 - **Promotions up for grabs** (on the Team chart) lists what's still open: title promotions (**President**, **CFO**, **Sales Manager** and any an admin adds) until someone has that title, then a **"<venture> Lead"** for each venture with no lead. It reads the same data as the map, so the two always match.
   - Admins press **+ New promotion** at the end of the list, type it (e.g. "Head of Marketing") and press **Add**. It goes straight onto the board for everyone. The **×** next to a title promotion takes it off the board (anyone who already has that title keeps it). Venture lead seats come and go with their venture, so they have no ×.
@@ -232,12 +234,17 @@ Besides each person's own overdue, due and new leads, **Today** shows the whole 
 
 - **Leaderboard** for All time (where it opens), Today, This week (from Monday) or This month, New York time. It ranks by points, which come only from closed sales: 100 per deal won, plus 1 point for every dollar of the sale over $499, rounded up (a $750.40 sale is 100 + 252 = 352 points; $499 or less is just the 100). Above it: the **Top closer** for the period (click it to rank by revenue) and the **3 reps holding the most leads** right now, counting every lead they own whatever its stage (admins are left out, since they hold the unassigned pool). Click a column to rank by outreach, bookings, wins or revenue instead. Moving the same lead back and forth only counts once, moving a lead back to Call Booked from Quote Given or Won isn't a new booking, and wins use the won date, same as the dashboard. If a lead leaves Won and comes back within 7 days (say, a mis-click), it keeps its original won date, so an old sale doesn't show up as a new one.
 - **Weekly outreach** under those tiles: every active rep's touches this week (Monday to Sunday, New York time) against a goal of 100, with the signed-in rep's own counter on top and how many a day they need to hit it. The lead tiles show each holder's count too. A touch is anything a rep does on a lead (logging a call, text, email, meeting or note, moving its stage, setting a follow-up date, editing or adding it), counted once per lead per day, so the same lead worked again tomorrow counts again. Database triggers record touches (`lead_touches`), so they can't be added by hand, and an admin assigning or editing a rep's lead doesn't count for the rep. Deleting a lead keeps the touches. The goal is `WEEKLY_TOUCH_GOAL` in `src/lib/leaderboard.ts`. The leaderboard's Outreach column counts the same touches, for whichever period it's showing.
-- **Team feed** (sidebar tab): the team's latest 100 actions, newest first, however old they are, so it's never blank on a slow day.
+- **Team feed** (sidebar tab): the team's latest 100 actions, newest first, however old they are, so it's never blank on a slow day. It scrolls in its own box (with a scroll bar), so a long feed doesn't stretch the page.
 - **Announcements** (sidebar tab): posts everyone on the team can read. Admins write and delete them right there; reps can only read. The tab gets a dot for 3 days after a new post.
+  - **New announcements pop up** the next time someone opens the app, signs in or refreshes, on whatever page they land on. They show one at a time, oldest first ("1 of 3"), and can't be closed or clicked past: the only way on is **Got it** on each one. Once someone has pressed Got it, that announcement never pops up for them again. Admins don't get a pop-up for their own posts (other admins' posts do pop up for them).
+  - Under each announcement, everyone sees **Seen by 4 of 6**: how many people have pressed Got it, out of everyone active on the team except whoever posted it. It's a count only; no names are shown.
+  - Up to the 20 most recent unacknowledged announcements pop up, so someone new to the team sees recent ones too. Acknowledgments are stored in `announcement_acks` (who and when); admins can read everyone's, reps only their own.
 
-Reps see each other's names and counts but not the other reps' leads: business names and notes appear only on their own entries. Admins looking at the page see business names on every entry. Reassignments aren't shown. Admins are ranked on the leaderboard like everyone else, but their work stays out of the feed.
+Everyone sees which lead each feed entry was on and can click through to it (read-only unless it's their own). Reassignments aren't shown. Admins are ranked on the leaderboard like everyone else, but their work stays out of the feed.
 
-On **Leads**, admins see every lead, can filter by owner, and can tick leads to reassign or delete them in bulk (Delete asks to confirm first). On a lead's page, admins can also change the owner, delete the lead, or delete history entries.
+On **Leads**, reps open on **My leads**. The owner dropdown switches to **Everyone**, **Unassigned** or one person's leads; other people's leads show the owner's name and open read-only, with a note at the top saying whose lead it is. The full history, notes included, is visible, but the follow-up, log, stage, add-note and edit controls are hidden, and so are the Call/Text buttons. The database refuses those changes anyway. **Pipeline** and **Today** still show only your own leads.
+
+Admins see every lead, can filter by owner, and can tick leads to reassign or delete them in bulk (Delete asks to confirm first). On a lead's page, admins can also change the owner, delete the lead, or delete history entries.
 
 ## 9. Tests
 
@@ -249,7 +256,7 @@ npm run test:db:no-docker   # the same database tests on a plain local Postgres 
 
 The database tests (`supabase/tests/*.test.sql`) prove that:
 
-- a rep cannot read, edit or delete another rep's lead, or see or add activities on it;
+- a rep can read every lead and its history (notes included), but cannot edit or delete another rep's lead, or add or rewrite activities on it;
 - a rep cannot reassign leads, delete leads, or delete activity entries;
 - a rep can fix the text of calls, texts and notes they logged on leads they own, an admin can fix anyone's, and nobody can rewrite stage changes or reassignments or change an entry's author, time or lead;
 - a rep cannot change their own role or commission rate;
@@ -277,7 +284,7 @@ src/lib/normalize.ts    phone / business-name normalization (mirrors the SQL)
 src/lib/leads.ts        lead validation, duplicate check, and changeLeadStage() (every stage change goes through it)
 src/lib/dates.ts        "today" and follow-up dates in America/New_York
 src/app/(app)/today     overdue + due-today follow-ups, newly assigned leads
-src/app/(app)/leads     my leads list, new lead, lead detail (edit, call/text, log, follow-up, stage, history)
+src/app/(app)/leads     leads list (mine or the team's), new lead, lead detail (edit, call/text, log, follow-up, stage, history)
 src/app/(app)/pipeline  kanban board (press-and-hold to drag on phones)
 src/app/(app)/tasks     team task list (admins assign; everyone ticks off their own)
 src/app/(app)/ventures  ventures map (hover bubble, side panel), list, team chart (add promotions, drag them onto people), edit ventures (admins)

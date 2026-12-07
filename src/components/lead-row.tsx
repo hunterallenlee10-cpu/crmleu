@@ -4,7 +4,18 @@ import type { Lead } from "@/lib/types";
 
 // One lead in a list. The whole row is a big tap target.
 // `inList` renders a divided row inside a shared panel instead of its own card.
-export function LeadRow({ lead, today, inList = false }: { lead: Lead; today: string; inList?: boolean }) {
+// `owner` shows whose lead it is (for leads that aren't yours).
+export function LeadRow({
+  lead,
+  today,
+  inList = false,
+  owner,
+}: {
+  lead: Lead;
+  today: string;
+  inList?: boolean;
+  owner?: string;
+}) {
   return (
     <Link
       href={`/leads/${lead.id}`}
@@ -14,7 +25,7 @@ export function LeadRow({ lead, today, inList = false }: { lead: Lead; today: st
           : "card card-link block px-4 py-3.5 sm:px-5"
       }
     >
-      <LeadRowBody lead={lead} today={today} />
+      <LeadRowBody lead={lead} today={today} owner={owner} />
     </Link>
   );
 }

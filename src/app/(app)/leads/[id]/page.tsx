@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowUpRight, Ban, History, Mail, MessageSquare, Phone } from "lucide-react";
+import { ArrowUpRight, Ban, Eye, History, Mail, MessageSquare, Phone } from "lucide-react";
 import { notFound } from "next/navigation";
 import { StageBadge } from "@/components/badges";
 import { LeadForm } from "@/components/lead-form";
@@ -37,7 +37,8 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
   const { id } = await params;
   const supabase = await createClient();
 
-  // RLS returns nothing if this lead isn't yours (unless you're an admin).
+  // Everyone on the team can read any lead; only its owner (or an admin) can
+  // change it, which the database enforces too.
   const { data: lead } = await supabase.from("leads").select("*").eq("id", id).maybeSingle<Lead>();
   if (!lead) notFound();
 
@@ -56,6 +57,8 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
   const assignees = (team ?? [])
     .filter((m) => m.active)
     .map((m) => ({ value: m.id as string, label: m.full_name as string }));
+  const canEdit = isAdmin || lead.owner_id === profile.id;
+  const ownerName = lead.owner_id ? names.get(lead.owner_id) ?? "Someone" : null;
   const today = todayNY();
   const place = [lead.city, lead.state].filter(Boolean).join(", ");
   const tel = lead.phone ? `+1${lead.phone}` : null;
@@ -92,6 +95,19 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
         )}
       </div>
 
+      {!canEdit && (
+        <div className="flex gap-3 rounded-card border border-line bg-surface-2 p-4">
+          <Eye aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted" strokeWidth={1.75} />
+          <p className="text-label text-muted">
+            {ownerName ? (
+              <>This is <span className="font-medium text-fg">{ownerName}</span>&apos;s lead. You can look at it, but only they can change it.</>
+            ) : (
+              <>This lead isn&apos;t assigned to anyone yet. You can look at it, but only an admin can change it.</>
+            )}
+          </p>
+        </div>
+      )}
+
       {/* Call / text, or a do-not-contact warning */}
       {lead.do_not_contact ? (
         <div role="alert" className="flex gap-3 rounded-card border border-danger/30 bg-danger/[0.08] p-4 text-danger">
@@ -101,7 +117,7 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
             <p className="mt-0.5 text-label">This business asked not to be contacted. Don&apos;t call or text them.</p>
           </div>
         </div>
-      ) : tel ? (
+      ) : !canEdit ? null : tel ? (
         <div className="grid grid-cols-2 gap-3">
           <a href={`tel:${tel}`} className="btn btn-primary min-h-12 text-base sm:min-h-12"><Phone aria-hidden="true" className="size-4" strokeWidth={2} />Call</a>
           <a href={`sms:${tel}`} className="btn btn-secondary min-h-12 text-base sm:min-h-12"><MessageSquare aria-hidden="true" className="size-4" strokeWidth={2} />Text</a>
@@ -113,20 +129,28 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
         </div>
       )}
 
-      <Section title="Next follow-up">
-        <FollowUpControl leadId={lead.id} date={lead.next_follow_up} today={today} />
-      </Section>
+      {canEdit ? (
+        <>
+          <Section title="Next follow-up">
+            <FollowUpControl leadId={lead.id} date={lead.next_follow_up} today={today} />
+          </Section>
 
-      <Section title="Log activity">
-        <QuickLog leadId={lead.id} />
-      </Section>
+          <Section title="Log activity">
+            <QuickLog leadId={lead.id} />
+          </Section>
 
-      <Section title="Stage">
-        <StageControl leadId={lead.id} stage={lead.stage} dealValue={lead.deal_value} />
-      </Section>
+          <Section title="Stage">
+            <StageControl leadId={lead.id} stage={lead.stage} dealValue={lead.deal_value} />
+          </Section>
+        </>
+      ) : (
+        <Section title="Next follow-up">
+          <p className="text-sm">{lead.next_follow_up ? formatDate(lead.next_follow_up, today) : <span className="text-muted">None set</span>}</p>
+        </Section>
+      )}
 
       <Section title="History">
-        <AddNote leadId={lead.id} />
+        {canEdit && <AddNote leadId={lead.id} />}
         {(activities ?? []).length === 0 ? (
           <div className="empty py-6">
             <History aria-hidden="true" className="empty-icon" strokeWidth={1.75} />
@@ -152,7 +176,11 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
       </Section>
 
       <Section title="Details">
-        <LeadForm action={updateLead.bind(null, lead.id)} lead={lead} niches={niches} submitLabel="Save changes" />
+        {canEdit ? (
+          <LeadForm action={updateLead.bind(null, lead.id)} lead={lead} niches={niches} submitLabel="Save changes" />
+        ) : (
+          <ReadOnlyDetails lead={lead} owner={ownerName ?? "Unassigned"} />
+        )}
       </Section>
 
       {isAdmin && (
@@ -174,6 +202,35 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h2 className="text-sm font-semibold">{title}</h2>
       {children}
     </section>
+  );
+}
+
+// What the edit form shows, as plain text, for people who can't edit the lead.
+function ReadOnlyDetails({ lead, owner }: { lead: Lead; owner: string }) {
+  const rows: [string, React.ReactNode][] = [
+    ["Owner", owner],
+    ["Business name", lead.business_name],
+    ["Contact name", lead.contact_name],
+    ["Phone", lead.phone ? formatPhone(lead.phone) : null],
+    ["Email", lead.email],
+    ["Website", lead.website],
+    ["City", lead.city],
+    ["State", lead.state],
+    ["Niche", lead.niche],
+    ["Service interest", SERVICE_INTERESTS.find((s) => s.value === lead.service_interest)?.label],
+    ["Deal value", lead.deal_value != null ? `$${Number(lead.deal_value).toLocaleString("en-US")}` : null],
+    ["Spec site", lead.spec_site_url],
+    ["Do not contact", lead.do_not_contact ? "Yes" : "No"],
+  ];
+  return (
+    <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
+      {rows.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-label text-muted">{label}</dt>
+          <dd className="mt-0.5 break-words">{value || <span className="text-muted">None</span>}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

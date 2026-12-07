@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { FormState } from "@/components/form-message";
-import { requireAdmin } from "@/lib/auth";
+import { getProfile, requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 // Announcements: only admins post and delete them; the database enforces it too.
@@ -35,5 +35,19 @@ export async function deleteAnnouncement(id: string): Promise<{ error?: string }
   if (error) return { error: error.message };
 
   revalidatePath("/today");
+  return {};
+}
+
+// Anyone: acknowledge an announcement so it stops popping up for them.
+// Acknowledging twice is fine (the second is ignored).
+export async function acknowledgeAnnouncement(id: string): Promise<{ error?: string }> {
+  const profile = await getProfile();
+  if (!z.uuid().safeParse(id).success) return { error: "That announcement doesn't exist." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("announcement_acks")
+    .upsert({ announcement_id: id, user_id: profile.id }, { onConflict: "announcement_id,user_id", ignoreDuplicates: true });
+  if (error) return { error: "Couldn't save that. Try again." };
   return {};
 }

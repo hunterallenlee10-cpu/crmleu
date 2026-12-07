@@ -3,8 +3,6 @@ import Link from "next/link";
 import { formatDateTime } from "@/lib/dates";
 import { describeItem, money, timeAgo, type FeedItem } from "@/lib/leaderboard";
 
-const SHOWN = 30;
-
 const TONE_STYLES = {
   win: "text-success",
   lost: "text-danger",
@@ -27,26 +25,18 @@ export function TeamFeed({ items, meId, capped }: { items: FeedItem[]; meId: str
   }
 
   return (
-    <div className="space-y-2">
+    // Scrolls inside its own box so a long feed doesn't stretch the page.
+    <div
+      tabIndex={0}
+      aria-label="Team feed"
+      className="-mx-1 max-h-[min(70vh,40rem)] space-y-2 overflow-y-auto overscroll-contain rounded-control px-1 pr-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
       <ol className="space-y-1">
-        {items.slice(0, SHOWN).map((item) => (
+        {items.map((item) => (
           <FeedRow key={item.id} item={item} meId={meId} now={now} />
         ))}
       </ol>
-      {items.length > SHOWN && (
-        <details className="group">
-          <summary className="cursor-pointer list-none rounded-control px-2 py-2 text-label font-medium text-muted underline-offset-4 hover:text-fg hover:underline">
-            <span className="group-open:hidden">Show {items.length - SHOWN} more</span>
-            <span className="hidden group-open:inline">Show less</span>
-          </summary>
-          <ol className="space-y-1">
-            {items.slice(SHOWN).map((item) => (
-              <FeedRow key={item.id} item={item} meId={meId} now={now} />
-            ))}
-          </ol>
-        </details>
-      )}
-      {capped && <p className="px-2 text-xs text-muted">Showing the latest {items.length} entries.</p>}
+      {capped && <p className="px-2 pb-1 text-xs text-muted">Showing the latest {items.length} entries.</p>}
     </div>
   );
 }

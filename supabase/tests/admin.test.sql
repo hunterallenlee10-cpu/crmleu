@@ -74,12 +74,12 @@ select pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
 
 select results_eq(
   $$select count(*)::int from public.dashboard_won_this_month()$$,
-  $$values (1)$$,
-  'a rep calling the dashboard only sees their own row'
+  $$values (2)$$,
+  'reps can read every lead, so the dashboard numbers cover the whole team for them too'
 );
-select is_empty(
+select isnt_empty(
   $$select 1 from public.dashboard_stage_counts() where owner_id = '00000000-0000-0000-0000-0000000000b1'$$,
-  'a rep cannot see other reps'' stage counts'
+  'including other reps'' stage counts'
 );
 select throws_ok(
   $$select * from public.check_duplicates_bulk(array['1'], array['x'], array['y'])$$,

@@ -79,8 +79,8 @@ select results_eq(
 select is_empty(
   $$select 1 from public.team_feed()
     where user_id = '00000000-0000-0000-0000-0000000000a1'
-      and (lead_id is not null or business_name is not null)$$,
-  'but not which leads other reps worked'
+      and (lead_id is null or business_name is null)$$,
+  'and which leads other reps worked'
 );
 select results_eq(
   $$select business_name from public.team_feed() where user_id = '00000000-0000-0000-0000-0000000000b1'$$,
@@ -140,9 +140,9 @@ select throws_ok(
   '22023', null,
   'unknown periods are rejected'
 );
-select is_empty(
+select isnt_empty(
   $$select 1 from public.activities where user_id = '00000000-0000-0000-0000-0000000000a1'$$,
-  'reps still cannot read other reps'' activities directly'
+  'reps can read other reps'' activities directly too'
 );
 
 -------------------------------------------------------------------------------

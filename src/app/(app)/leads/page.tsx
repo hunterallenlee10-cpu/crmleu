@@ -5,7 +5,7 @@ import { getProfile } from "@/lib/auth";
 import { todayNY } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { getNiches } from "@/lib/niches";
-import { getTeam } from "@/lib/team";
+import { getTeam, getTeamMembers } from "@/lib/team";
 import { STAGES, type Lead } from "@/lib/types";
 import { BulkLeadList } from "./bulk-list";
 import { LeadFilters } from "./filters";
@@ -14,8 +14,9 @@ export const metadata: Metadata = { title: "Leads" };
 
 const PAGE_SIZE = 50;
 
-// Reps see their own leads. Admins see every lead, can filter by owner,
-// and can bulk-reassign.
+// Reps open on their own leads and can switch to everyone's (or one person's)
+// to look at them; other people's leads are read-only. Admins see every lead,
+// can filter by owner, and can bulk-reassign.
 export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
   const profile = await getProfile();
   const isAdmin = profile.role === "admin";
@@ -25,7 +26,8 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
   const q = param("q");
   const stage = STAGES.some((s) => s.value === param("stage")) ? param("stage") : "";
   const niche = param("niche");
-  const owner = isAdmin ? param("owner") : "";
+  // Admins: "" is everyone. Reps: "" is their own leads, "all" is everyone.
+  const owner = param("owner");
   const page = Math.max(1, Number(param("page")) || 1);
 
   const supabase = await createClient();
@@ -36,7 +38,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
     .order("business_name")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
 
-  if (!isAdmin) query = query.eq("owner_id", profile.id);
+  if (!isAdmin && owner === "") query = query.eq("owner_id", profile.id);
   if (owner === "unassigned") query = query.is("owner_id", null);
   else if (/^[0-9a-f-]{36}$/.test(owner)) query = query.eq("owner_id", owner);
   if (stage) query = query.eq("stage", stage);
@@ -47,7 +49,8 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
   const [{ data: leads, count }, niches, team] = await Promise.all([
     query.returns<Lead[]>(),
     getNiches(supabase),
-    isAdmin ? getTeam(supabase) : Promise.resolve([]),
+    // Admins get emails and rates too; reps get names only.
+    isAdmin ? getTeam(supabase) : getTeamMembers(supabase),
   ]);
 
   const today = todayNY();
@@ -55,10 +58,13 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
   const total = count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  const ownerFilter = [
-    { value: "unassigned", label: "Unassigned" },
-    ...team.map((m) => ({ value: m.id, label: m.active ? m.full_name : `${m.full_name} (inactive)` })),
-  ];
+  const people = team
+    .filter((m) => isAdmin || m.id !== profile.id)
+    .map((m) => ({ value: m.id, label: m.active ? m.full_name : `${m.full_name} (inactive)` }));
+  const ownerFilter = isAdmin
+    ? [{ value: "unassigned", label: "Unassigned" }, ...people]
+    : [{ value: "all", label: "Everyone" }, { value: "unassigned", label: "Unassigned" }, ...people];
+  const mine = !isAdmin && owner === "";
   const assignees = team.filter((m) => m.active).map((m) => ({ value: m.id, label: m.full_name }));
   const ownerNames = Object.fromEntries(team.map((m) => [m.id, m.full_name]));
 
@@ -73,10 +79,13 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="page-title">{isAdmin ? "All leads" : "My leads"}</h1>
+        <h1 className="page-title">{isAdmin ? "All leads" : mine ? "My leads" : "Team leads"}</h1>
         <Link href="/leads/new" className="btn btn-primary">+ New lead</Link>
       </div>
-      <LeadFilters niches={niches} owners={isAdmin ? ownerFilter : undefined} />
+      <LeadFilters niches={niches} owners={ownerFilter} allOwnersLabel={isAdmin ? "All owners" : "My leads"} />
+      {!isAdmin && !mine && (
+        <p className="text-label text-muted">You can open anyone&apos;s lead to look at it, but only the owner can change it.</p>
+      )}
       <p className="text-label text-muted">
         {total} lead{total === 1 ? "" : "s"}
         {pages > 1 && ` · page ${page} of ${pages}`}
@@ -87,7 +96,13 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
       ) : (
         <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface empty:hidden">
           {list.map((lead) => (
-            <LeadRow key={lead.id} lead={lead} today={today} inList />
+            <LeadRow
+              key={lead.id}
+              lead={lead}
+              today={today}
+              inList
+              owner={mine || lead.owner_id === profile.id ? undefined : lead.owner_id ? ownerNames[lead.owner_id] ?? "Someone" : "Unassigned"}
+            />
           ))}
         </div>
       )}

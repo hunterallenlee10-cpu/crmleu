@@ -10,7 +10,7 @@ import { getEveryoneProgress } from "@/lib/tasks";
 import { getTeamMembers } from "@/lib/team";
 import type { Lead, Task } from "@/lib/types";
 import { TaskItem } from "../tasks/task-item";
-import { Announcements, type Announcement } from "./announcements";
+import { Announcements, type Announcement, type SeenCount } from "./announcements";
 import { Leaderboard } from "./leaderboard";
 import { SidebarTabs } from "./sidebar-tabs";
 import { TeamFeed } from "./team-feed";
@@ -83,6 +83,16 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const leadCounts = toLeadCounts(leadCountRes.data);
   const weekly = weeklyRes.error ? null : toWeeklyTouches(weeklyRes.data);
   const news = newsRes.data ?? [];
+  // "Seen by 4 of 6" under each one. Left off if it can't be loaded.
+  const { data: seenRows } = news.length
+    ? await supabase.rpc("announcement_seen_counts", { p_ids: news.map((a) => a.id) })
+    : { data: null };
+  const seen: Record<string, SeenCount> = Object.fromEntries(
+    ((seenRows ?? []) as ({ announcement_id: string } & SeenCount)[]).map((r) => [
+      r.announcement_id,
+      { seen: r.seen, total: r.total },
+    ]),
+  );
   const freshNews =
     news.length > 0 && new Date().getTime() - Date.parse(news[0].created_at) < FRESH_NEWS_HOURS * 3_600_000;
   const isAdmin = profile.role === "admin";
@@ -179,7 +189,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
               newsRes.error ? (
                 <p className="text-sm text-danger">Couldn&apos;t load announcements.</p>
               ) : (
-                <Announcements items={news} names={names} isAdmin={isAdmin} />
+                <Announcements items={news} names={names} seen={seen} isAdmin={isAdmin} />
               )
             }
           />
