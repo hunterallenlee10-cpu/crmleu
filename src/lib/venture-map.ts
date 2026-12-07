@@ -10,8 +10,7 @@ import { daysBetween } from "./dates";
 export const MAP = {
   coreRadius: 58,
   innerRadius: 84, // inner edge of the "due now" ring
-  outerRadius: 300, // tip of each spoke
-  plusRadius: 320, // the admin's "add a task here" button
+  outerRadius: 300, // tip of each spoke, where the venture's beacon sits
   labelRadius: 350,
   dotRadius: 7,
   gap: 18, // centre to centre between neighbouring dots

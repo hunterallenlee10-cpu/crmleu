@@ -52,6 +52,45 @@ const BUBBLE_WIDTH = 304;
 const PHONE_QUERY = "(max-width: 767px)";
 const tally = (tasks: MapTask[]) => ({ done: tasks.filter((t) => t.done).length, total: tasks.length });
 
+// Faint stars behind the map. Seeded, so the server and the browser draw the same sky.
+const STARS = (() => {
+  let seed = 11;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  return Array.from({ length: 110 }, (_, i) => ({
+    x: Math.round(VIEWBOX.x + rand() * VIEWBOX.width),
+    y: Math.round(VIEWBOX.y + rand() * VIEWBOX.height),
+    r: Math.round((0.5 + rand() * 1.1) * 10) / 10,
+    o: Math.round((0.12 + rand() * 0.45) * 100) / 100,
+    twinkle: i % 3 === 0,
+    delay: Math.round(rand() * 60) / 10,
+  }));
+})();
+
+const SPOKE_GRADIENTS = [
+  { id: "vmap-spoke", color: "var(--color-accent)", from: 0.95, to: 0.3 },
+  { id: "vmap-spoke-idle", color: "var(--color-faint)", from: 0.8, to: 0.3 },
+  { id: "vmap-spoke-lit", color: "var(--color-accent-strong)", from: 1, to: 0.7 },
+];
+
+// An arc at radius r, centred on an angle: the ring names are written along it.
+function arcPath(r: number, angle: number) {
+  const a = polar(r, angle - 1);
+  const b = polar(r, angle + 1);
+  return `M${a.x} ${a.y}A${r} ${r} 0 0 1 ${b.x} ${b.y}`;
+}
+
+// The slice of the map that belongs to one venture; it lights up with the venture.
+function wedgePath(angle: number, count: number) {
+  const half = Math.min(Math.PI / Math.max(count, 1), Math.PI / 3) - 0.015;
+  const [a, b, c, d] = [
+    polar(MAP.innerRadius, angle - half),
+    polar(MAP.outerRadius, angle - half),
+    polar(MAP.outerRadius, angle + half),
+    polar(MAP.innerRadius, angle + half),
+  ];
+  return `M${a.x} ${a.y}L${b.x} ${b.y}A${MAP.outerRadius} ${MAP.outerRadius} 0 0 1 ${c.x} ${c.y}L${d.x} ${d.y}A${MAP.innerRadius} ${MAP.innerRadius} 0 0 0 ${a.x} ${a.y}Z`;
+}
+
 const listNames = (names: string[]) =>
   names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? "");
 
@@ -97,8 +136,8 @@ function RunBy({ venture, className = "" }: { venture: MapVenture; className?: s
   );
 }
 
-// The Ventures map: each venture is a branch around LEU and every task on it
-// is a dot. Dots sit closer to the core the sooner they're due, and finished
+// The Ventures map: each venture is a branch around LEU, with a beacon in its
+// status colour at the tip, and every task on it is a dot. Dots sit closer to the core the sooner they're due, and finished
 // tasks join the core. Hovering a venture's name opens a bubble with what it
 // is, its lead and co-leads, its timeline and its tasks. The side panel shows an
 // overview, one venture (editable by admins) or one task.
@@ -220,289 +259,457 @@ export function VentureMap({
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-stretch">
       <div ref={stageRef} className="relative rounded-card border border-line bg-surface">
-        <svg
-          ref={svgRef}
-          viewBox={`${VIEWBOX.x} ${VIEWBOX.y} ${VIEWBOX.width} ${VIEWBOX.height}`}
-          className="block h-auto w-full select-none"
-          role="group"
-          aria-label="Ventures map: LEU's ventures and their tasks"
+        <div
+          className="vmap-sky relative overflow-hidden rounded-t-card"
+          onPointerMove={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            e.currentTarget.style.setProperty("--mx", `${Math.round(e.clientX - box.left)}px`);
+            e.currentTarget.style.setProperty("--my", `${Math.round(e.clientY - box.top)}px`);
+          }}
         >
-          <defs>
-            <radialGradient id="leu-core-glow">
-              <stop offset="0%" style={{ stopColor: "var(--color-accent)", stopOpacity: 0.22 }} />
-              <stop offset="100%" style={{ stopColor: "var(--color-accent)", stopOpacity: 0 }} />
-            </radialGradient>
-          </defs>
+          <div aria-hidden="true" className="vmap-spotlight" />
+          <div aria-hidden="true" className="vmap-sweep" />
+          <svg
+            ref={svgRef}
+            viewBox={`${VIEWBOX.x} ${VIEWBOX.y} ${VIEWBOX.width} ${VIEWBOX.height}`}
+            className="relative block h-auto w-full select-none"
+            role="group"
+            aria-label="Ventures map: LEU's ventures and their tasks"
+          >
+            <defs>
+              <radialGradient id="leu-core-glow">
+                <stop offset="0%" style={{ stopColor: "var(--color-accent)", stopOpacity: 0.3 }} />
+                <stop offset="55%" style={{ stopColor: "var(--color-accent)", stopOpacity: 0.07 }} />
+                <stop offset="100%" style={{ stopColor: "var(--color-accent)", stopOpacity: 0 }} />
+              </radialGradient>
+              {/* Spokes are brightest by the core and fade toward the tip. */}
+              {SPOKE_GRADIENTS.map((g) => (
+                <radialGradient key={g.id} id={g.id} gradientUnits="userSpaceOnUse" cx={0} cy={0} r={MAP.outerRadius}>
+                  <stop offset="26%" style={{ stopColor: g.color, stopOpacity: g.from }} />
+                  <stop offset="100%" style={{ stopColor: g.color, stopOpacity: g.to }} />
+                </radialGradient>
+              ))}
+              <radialGradient id="vmap-wedge" gradientUnits="userSpaceOnUse" cx={0} cy={0} r={MAP.outerRadius}>
+                <stop offset="26%" style={{ stopColor: "var(--color-accent)", stopOpacity: 0 }} />
+                <stop offset="100%" style={{ stopColor: "var(--color-accent)", stopOpacity: 0.13 }} />
+              </radialGradient>
+              {VENTURE_STATUSES.map((st) => (
+                <radialGradient key={st} id={`vmap-halo-${st}`}>
+                  <stop offset="0%" style={{ stopColor: STATUS_COLOR[st], stopOpacity: 0.55 }} />
+                  <stop offset="45%" style={{ stopColor: STATUS_COLOR[st], stopOpacity: 0.14 }} />
+                  <stop offset="100%" style={{ stopColor: STATUS_COLOR[st], stopOpacity: 0 }} />
+                </radialGradient>
+              ))}
+            </defs>
 
-          {/* Rings by due date: due now by the core, no date at the tips */}
-          <g aria-hidden="true">
-            {BANDS.map((name, b) => (
-              <g key={name}>
-                {b > 0 && <circle r={bandStart(b)} className="fill-none stroke-line" strokeWidth={1} />}
-                {ventures.length > 1 && (
-                  <text
-                    {...polar(bandStart(b) + BAND_WIDTH / 2, ringLabelAngle)}
-                    dy={4}
-                    textAnchor="middle"
-                    className="fill-faint text-[13px] font-medium max-md:text-[22px]"
-                  >
-                    {name}
-                  </text>
-                )}
-              </g>
-            ))}
-          </g>
+            {/* A quiet night sky, on the dark theme only */}
+            <g aria-hidden="true" className="fill-fg light:hidden">
+              {STARS.map((s, i) => (
+                <circle
+                  key={i}
+                  cx={s.x}
+                  cy={s.y}
+                  r={s.r}
+                  className={s.twinkle ? "vmap-twinkle" : undefined}
+                  style={{ opacity: s.o, animationDelay: s.twinkle ? `-${s.delay}s` : undefined }}
+                />
+              ))}
+            </g>
 
-          {ventures.map((v, i) => {
-            const a = spokeAngle(i, ventures.length);
-            const here = tasksOf(v.id);
-            const open = here.filter((t) => !t.done).length;
-            const strength = Math.min(open, 6);
-            const isSel = selectedVenture === v.id;
-            const lit = isSel || bubble?.id === v.id;
-            const leadFirst = v.lead?.split(" ")[0];
-            const countText = `${open ? `${open} open` : here.length ? "all done" : "no tasks"}${leadFirst ? ` · ${shortLabel(leadFirst, 10)}` : ""}`;
-            const status = STATUS_LABEL[v.status];
-            const statusColor = STATUS_COLOR[v.status];
-            // Computers and phones get the same label, sized for each screen.
-            // Computers also spell out the status; phones rely on the beacon.
-            const labels = (["desktop", "phone"] as const).map((size) => {
-              const sz = LABEL_SIZES[size];
-              const place = labelPlacement(a, size === "phone");
-              const shown = shortLabel(v.name, sz.maxChars);
-              const withStatus = size === "desktop";
-              const countLen = countText.length + (withStatus ? status.length + 3 : 0);
-              const nameW = shown.length * sz.name * 0.57;
-              // The status beacon sits beside the name, on the side facing the core.
-              const gap = Math.round(sz.name * 0.6);
-              const beacon = {
-                x: Math.round(place.anchor === "start" ? place.x - gap : place.anchor === "end" ? place.x + gap : place.x - nameW / 2 - gap),
-                y: Math.round(place.nameY - sz.name * 0.34),
-                r: Math.round(sz.name * 0.24),
-              };
-              // A rough box around the name so hovering anywhere on it opens the bubble.
-              const boxW = Math.max(nameW, countLen * sz.count * 0.53) + 16 + gap;
-              const boxX = Math.round(
-                place.anchor === "start" ? place.x - 8 - gap : place.anchor === "end" ? place.x - boxW + 8 + gap : place.x - boxW / 2 - gap / 2,
-              );
-              return { size, sz, place, shown, boxW, boxX, beacon, withStatus };
-            });
-            const { x: x1, y: y1 } = polar(MAP.coreRadius + 4, a);
-            const { x: x2, y: y2 } = polar(MAP.outerRadius, a);
-            const plus = polar(MAP.plusRadius, a);
-            return (
-              <g key={v.id} className="group">
-                <g
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${v.name}, ${status}: ${countText}. Open details`}
-                  className="cursor-pointer outline-none"
-                  onClick={() => select({ mode: "venture", id: v.id })}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select({ mode: "venture", id: v.id }); }
-                  }}
-                  onFocus={() => openBubble(i, v.id)}
-                  onBlur={closeBubbleSoon}
-                >
-                  <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={24} className="max-md:[stroke-width:56px]" />
-                  <line
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    strokeLinecap="round"
-                    strokeWidth={open ? 1.6 + strength * 0.9 : 1.4}
-                    strokeDasharray={here.length ? undefined : "3 8"}
-                    strokeOpacity={lit ? 1 : open ? 0.3 + strength * 0.08 : 0.8}
-                    className={`transition-[stroke,stroke-width,stroke-opacity] duration-300 group-hover:stroke-accent-strong group-hover:[stroke-opacity:1] group-focus-within:stroke-accent-strong ${
-                      lit ? "stroke-accent-strong" : open ? "stroke-accent" : "stroke-faint"
-                    }`}
-                  />
-                  {labels.map(({ size, sz, place, shown, boxW, boxX, beacon, withStatus }) => (
-                    <g
-                      key={size}
-                      className={size === "phone" ? "md:hidden" : "max-md:hidden"}
-                      onPointerEnter={() => openBubble(i, v.id)}
-                      onPointerLeave={closeBubbleSoon}
-                    >
-                      <rect
-                        x={boxX}
-                        y={place.nameY - sz.name}
-                        width={boxW}
-                        height={place.countY - place.nameY + sz.name + 8}
-                        rx={8}
-                        className={`fill-fg transition-opacity ${lit ? "opacity-[0.06]" : "opacity-0 group-hover:opacity-[0.04]"}`}
-                      />
+            {/* Rings by due date: due now by the core, no date at the tips */}
+            <g aria-hidden="true">
+              {BANDS.map((name, b) => (
+                <g key={name}>
+                  {b > 0 && (
+                    <circle
+                      r={bandStart(b)}
+                      className="vmap-ring fill-none stroke-line-strong"
+                      strokeWidth={1}
+                      strokeOpacity={0.75}
+                      style={{ animationDelay: `${b * 90}ms` }}
+                    />
+                  )}
+                  {ventures.length > 1 && (
+                    <>
+                      <path id={`vmap-band-${b}`} d={arcPath(bandStart(b) + BAND_WIDTH / 2, ringLabelAngle)} fill="none" />
                       <text
-                        x={place.x}
-                        y={place.nameY}
-                        textAnchor={place.anchor}
-                        style={{ fontSize: sz.name }}
-                        className={`font-semibold transition-colors group-hover:fill-accent-strong group-focus-within:fill-accent-strong ${
-                          lit ? "fill-accent-strong" : here.length ? "fill-fg" : "fill-muted"
-                        }`}
+                        dominantBaseline="central"
+                        className="vmap-fade fill-faint text-[11px] font-semibold tracking-[0.16em] uppercase max-md:text-[17px] max-md:tracking-[0.06em]"
+                        style={{ animationDelay: `${500 + b * 90}ms` }}
                       >
-                        {shown}
+                        <textPath href={`#vmap-band-${b}`} startOffset="50%" textAnchor="middle">
+                          {name}
+                        </textPath>
                       </text>
-                      <g aria-hidden="true">
-                        {v.status === "live" && (
-                          <circle
-                            cx={beacon.x}
-                            cy={beacon.y}
-                            r={beacon.r}
-                            style={{ fill: statusColor }}
-                            className="origin-center [transform-box:fill-box] motion-safe:animate-beacon-ping"
-                          />
-                        )}
-                        <circle
-                          cx={beacon.x}
-                          cy={beacon.y}
-                          r={beacon.r}
-                          style={v.status === "idea" ? { stroke: statusColor } : { fill: statusColor }}
-                          className={v.status === "idea" ? "fill-surface" : undefined}
-                          strokeWidth={v.status === "idea" ? Math.max(2, beacon.r * 0.4) : undefined}
-                        >
-                          <title>{status}</title>
-                        </circle>
-                      </g>
-                      <text x={place.x} y={place.countY} textAnchor={place.anchor} style={{ fontSize: sz.count }} className="fill-muted">
-                        {withStatus && (
-                          <>
-                            <tspan style={{ fill: statusColor }} className="font-semibold">{status}</tspan>
-                            {" · "}
-                          </>
-                        )}
-                        {countText}
-                      </text>
-                    </g>
-                  ))}
+                    </>
+                  )}
                 </g>
-                {isAdmin && (
+              ))}
+              {/* The rim: an instrument dial that turns slowly, and a dashed orbit turning the other way. */}
+              <circle
+                r={MAP.outerRadius}
+                className="vmap-ring fill-none stroke-accent"
+                strokeWidth={1.2}
+                strokeOpacity={0.45}
+                style={{ animationDelay: `${BANDS.length * 90}ms` }}
+              />
+              <g className="vmap-fade" style={{ animationDelay: "700ms" }}>
+                <circle
+                  r={MAP.outerRadius + 7}
+                  className="vmap-turn fill-none stroke-muted"
+                  strokeWidth={5}
+                  strokeOpacity={0.5}
+                  pathLength={720}
+                  strokeDasharray="0.6 9.4"
+                />
+                <circle
+                  r={MAP.outerRadius + 9}
+                  className="vmap-turn fill-none stroke-accent"
+                  strokeWidth={9}
+                  strokeOpacity={0.55}
+                  pathLength={720}
+                  strokeDasharray="0.8 59.2"
+                />
+                <circle
+                  r={bandStart(2) + BAND_WIDTH / 2}
+                  className="vmap-turn-back fill-none stroke-accent"
+                  strokeWidth={1}
+                  strokeOpacity={0.16}
+                  strokeDasharray="2 14"
+                />
+              </g>
+            </g>
+
+            <g className="vmap-spokes">
+              {ventures.map((v, i) => {
+                const a = spokeAngle(i, ventures.length);
+                const here = tasksOf(v.id);
+                const open = here.filter((t) => !t.done).length;
+                const strength = Math.min(open, 6);
+                const isSel = selectedVenture === v.id;
+                const lit = isSel || bubble?.id === v.id;
+                const leadFirst = v.lead?.split(" ")[0];
+                const countText = `${open ? `${open} open` : here.length ? "all done" : "no tasks"}${leadFirst ? ` · ${shortLabel(leadFirst, 10)}` : ""}`;
+                const status = STATUS_LABEL[v.status];
+                const statusColor = STATUS_COLOR[v.status];
+                // Computers and phones get the same label, sized for each screen.
+                // Computers also spell out the status; phones rely on the beacon.
+                const labels = (["desktop", "phone"] as const).map((size) => {
+                  const sz = LABEL_SIZES[size];
+                  const place = labelPlacement(a, size === "phone");
+                  const shown = shortLabel(v.name, sz.maxChars);
+                  const withStatus = size === "desktop";
+                  const countLen = countText.length + (withStatus ? status.length + 3 : 0);
+                  // A rough box around the name so hovering anywhere on it opens the bubble.
+                  const boxW = Math.max(shown.length * sz.name * 0.57, countLen * sz.count * 0.53) + 20;
+                  const boxX = Math.round(
+                    place.anchor === "start" ? place.x - 10 : place.anchor === "end" ? place.x - boxW + 10 : place.x - boxW / 2,
+                  );
+                  return { size, sz, place, shown, boxW, boxX, withStatus };
+                });
+                const { x: x1, y: y1 } = polar(MAP.innerRadius - 2, a);
+                const { x: x2, y: y2 } = polar(MAP.outerRadius, a);
+                const width = open ? 1.6 + strength * 0.9 : 1.4;
+                const line = { x1, y1, x2, y2, strokeLinecap: "round" as const };
+                // Work flows down a venture that's running: quicker when it's live.
+                const flow = v.status === "live" ? 3.4 : v.status === "building" ? 6 : 0;
+                const enter = { animationDelay: `${250 + i * 70}ms` };
+                return (
+                  <g key={v.id} className="vmap-venture group" data-lit={lit || undefined}>
+                    <path d={wedgePath(a, ventures.length)} fill="url(#vmap-wedge)" className="vmap-wedge" aria-hidden="true" />
+                    <g
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${v.name}, ${status}: ${countText}. Open details`}
+                      className="cursor-pointer outline-none"
+                      onClick={() => select({ mode: "venture", id: v.id })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select({ mode: "venture", id: v.id }); }
+                      }}
+                      onFocus={() => openBubble(i, v.id)}
+                      onBlur={closeBubbleSoon}
+                    >
+                      <line {...line} stroke="transparent" strokeWidth={24} className="max-md:[stroke-width:56px]" />
+                      <g className="vmap-fade" style={enter}>
+                        <line
+                          {...line}
+                          stroke={`url(#${open ? "vmap-spoke" : "vmap-spoke-idle"})`}
+                          strokeWidth={width}
+                          strokeDasharray={here.length ? undefined : "3 8"}
+                          strokeOpacity={open ? 0.55 + strength * 0.075 : 0.9}
+                        />
+                        <line {...line} stroke="url(#vmap-spoke-lit)" strokeWidth={width + 0.6} className="vmap-lit" />
+                        {flow > 0 && (
+                          <g aria-hidden="true" style={{ stroke: statusColor }}>
+                            {[0, 0.5].map((offset) => (
+                              <g key={offset}>
+                                <line
+                                  {...line}
+                                  pathLength={100}
+                                  strokeDasharray="7 93"
+                                  strokeWidth={width + 5}
+                                  strokeOpacity={0.16}
+                                  className="vmap-flow"
+                                  style={{ animationDuration: `${flow}s`, animationDelay: `-${((i * 0.37 + offset) % 1) * flow}s` }}
+                                />
+                                <line
+                                  {...line}
+                                  pathLength={100}
+                                  strokeDasharray="5 95"
+                                  strokeWidth={Math.max(width, 2.2)}
+                                  className="vmap-flow"
+                                  style={{ animationDuration: `${flow}s`, animationDelay: `-${((i * 0.37 + offset) % 1) * flow}s` }}
+                                />
+                              </g>
+                            ))}
+                          </g>
+                        )}
+                      </g>
+
+                      {/* The venture's beacon at the tip of its spoke, in its status colour. */}
+                      <g transform={`translate(${x2} ${y2})`} aria-hidden="true">
+                        <g
+                          className={`vmap-pop transition-opacity duration-200 ${
+                            isAdmin ? "group-hover:opacity-0 group-focus-within:opacity-0" : ""
+                          }`}
+                          style={enter}
+                        >
+                          <g className="origin-center [transform-box:fill-box] max-md:scale-150">
+                            <circle
+                              r={26}
+                              fill={`url(#vmap-halo-${v.status})`}
+                              className={v.status === "live" ? "vmap-breathe" : undefined}
+                              opacity={v.status === "idea" ? 0.5 : 1}
+                            />
+                            {v.status === "live" && (
+                              <circle
+                                r={7}
+                                style={{ fill: statusColor }}
+                                className="origin-center [transform-box:fill-box] motion-safe:animate-beacon-ping"
+                              />
+                            )}
+                            {v.status === "building" && (
+                              <circle
+                                r={12.5}
+                                style={{ stroke: statusColor }}
+                                className="vmap-orbit fill-none"
+                                strokeWidth={1.5}
+                                strokeLinecap="round"
+                                strokeDasharray="6 7.1"
+                              />
+                            )}
+                            {v.status === "paused" && (
+                              <circle r={12.5} style={{ stroke: statusColor }} className="fill-none" strokeWidth={1.2} strokeOpacity={0.5} />
+                            )}
+                            <circle
+                              r={7}
+                              style={v.status === "idea" ? { stroke: statusColor } : { fill: statusColor }}
+                              className={v.status === "idea" ? "fill-surface" : "stroke-surface"}
+                              strokeWidth={v.status === "idea" ? 2.4 : 1.5}
+                            />
+                            {v.status !== "idea" && <circle cx={-2.2} cy={-2.4} r={2} className="fill-white" opacity={0.5} />}
+                          </g>
+                        </g>
+                      </g>
+
+                      {labels.map(({ size, sz, place, shown, boxW, boxX, withStatus }) => (
+                        <g
+                          key={size}
+                          className={`vmap-fade ${size === "phone" ? "md:hidden" : "max-md:hidden"}`}
+                          style={enter}
+                          onPointerEnter={() => openBubble(i, v.id)}
+                          onPointerLeave={closeBubbleSoon}
+                        >
+                          <rect
+                            x={boxX}
+                            y={place.nameY - sz.name - 2}
+                            width={boxW}
+                            height={place.countY - place.nameY + sz.name + 12}
+                            rx={10}
+                            className={`fill-fg stroke-fg transition-[fill-opacity,stroke-opacity] duration-300 ${
+                              lit
+                                ? "[fill-opacity:0.07] [stroke-opacity:0.16]"
+                                : "[fill-opacity:0] [stroke-opacity:0] group-hover:[fill-opacity:0.05] group-hover:[stroke-opacity:0.1]"
+                            }`}
+                            strokeWidth={1}
+                          />
+                          <text
+                            x={place.x}
+                            y={place.nameY}
+                            textAnchor={place.anchor}
+                            style={{ fontSize: sz.name }}
+                            className={`font-semibold transition-colors duration-300 group-hover:fill-accent-strong group-focus-within:fill-accent-strong ${
+                              lit ? "fill-accent-strong" : here.length ? "fill-fg" : "fill-muted"
+                            }`}
+                          >
+                            {shown}
+                          </text>
+                          <text x={place.x} y={place.countY} textAnchor={place.anchor} style={{ fontSize: sz.count }} className="fill-muted">
+                            {withStatus && (
+                              <>
+                                <tspan style={{ fill: statusColor }} className="font-semibold">{status}</tspan>
+                                {" · "}
+                              </>
+                            )}
+                            {countText}
+                          </text>
+                        </g>
+                      ))}
+                    </g>
+                    {isAdmin && (
+                      <g
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Add a task to ${v.name}`}
+                        transform={`translate(${x2} ${y2})`}
+                        className="cursor-pointer opacity-0 outline-none transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+                        onClick={() => select({ mode: "venture", id: v.id })}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select({ mode: "venture", id: v.id }); }
+                        }}
+                      >
+                        <title>{`Add a task to ${v.name}`}</title>
+                        <circle r={13} className="fill-surface stroke-accent-strong" strokeWidth={1.5} />
+                        <path d="M-5 0H5M0-5V5" className="stroke-accent-strong" strokeWidth={1.8} strokeLinecap="round" />
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+
+            <g
+              role="button"
+              tabIndex={0}
+              aria-label="LEU overview"
+              className="cursor-pointer outline-none"
+              onClick={() => select({ mode: "overview" })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select({ mode: "overview" }); }
+              }}
+            >
+              <circle r={170} fill="url(#leu-core-glow)" className="vmap-breathe" />
+              {pulse > 0 && (
+                <circle key={pulse} r={MAP.coreRadius} className="animate-core-pulse fill-none stroke-accent-strong" strokeWidth={2} />
+              )}
+              {/* The hub: platinum arcs turning around the logo, with a satellite on the outer one. */}
+              <g aria-hidden="true" className="vmap-pop fill-none stroke-accent-strong" style={{ animationDelay: "120ms" }}>
+                <circle r={MAP.coreRadius + 8} strokeWidth={1} strokeOpacity={0.22} />
+                <circle
+                  r={MAP.coreRadius + 8}
+                  className="vmap-orbit-slow"
+                  strokeWidth={2}
+                  strokeOpacity={0.85}
+                  strokeLinecap="round"
+                  pathLength={360}
+                  strokeDasharray="70 50 26 94 44 76"
+                />
+                <g className="vmap-turn-back-fast">
+                  <circle r={MAP.coreRadius + 17} strokeWidth={1} strokeOpacity={0.4} strokeDasharray="1.5 7" />
+                  <circle cx={MAP.coreRadius + 17} r={2.6} className="fill-accent-strong stroke-none" />
+                  <circle cx={-(MAP.coreRadius + 17)} r={1.6} className="fill-accent stroke-none" />
+                </g>
+              </g>
+              {/* The LEU logo, floating. Silver on dark, gold on light (see .logo-dark / .logo-light). */}
+              <circle r={MAP.coreRadius} fill="transparent" />
+              <g className="vmap-pop">
+                <g className="motion-safe:animate-leu-float">
+                  <image
+                    href="/brand/leu-logo-silver.webp"
+                    x={-50}
+                    y={-40}
+                    width={100}
+                    height={97}
+                    className="logo-dark drop-shadow-[0_10px_14px_rgb(0_0_0_/_0.55)]"
+                  />
+                  <image
+                    href="/brand/leu-logo-gold.webp"
+                    x={-50}
+                    y={-40}
+                    width={100}
+                    height={94}
+                    className="logo-light drop-shadow-[0_10px_14px_rgb(15_27_45_/_0.25)]"
+                  />
+                </g>
+              </g>
+            </g>
+
+            <g>
+              {items.map((t) => {
+                const pos = positions.get(t.id);
+                if (!pos) return null;
+                const isSel = sel.mode === "task" && sel.id === t.id;
+                const dim = !matches(t);
+                const overdue = !t.done && t.dueDate !== null && t.dueDate < today;
+                return (
                   <g
+                    key={t.id}
+                    role="button"
+                    tabIndex={dim ? -1 : 0}
+                    aria-label={`${t.title}, ${t.assignee}, ${t.done ? "done" : t.dueDate ? followUpLabel(t.dueDate, today).text : "no due date"}`}
+                    style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
+                    className={`group/dot cursor-pointer outline-none transition-[transform,opacity] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] ${dim ? "opacity-15" : ""}`}
+                    onClick={() => select({ mode: "task", id: t.id })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select({ mode: "task", id: t.id }); }
+                    }}
+                    onPointerEnter={(e) => showTip(t.id, e.currentTarget)}
+                    onPointerLeave={() => setTip(null)}
+                    onFocus={(e) => showTip(t.id, e.currentTarget)}
+                    onBlur={() => setTip(null)}
+                  >
+                    {/* A little bigger on phones, where the whole map is shrunk. */}
+                    <g className="origin-center [transform-box:fill-box] max-md:scale-125">
+                      <g className="vmap-fade" style={{ animationDelay: "650ms" }}>
+                        <circle r={15} fill="transparent" />
+                        {/* A soft glow in the owner's colour; it swells under the pointer. */}
+                        <circle
+                          r={12}
+                          style={{ fill: overdue ? "var(--color-danger)" : t.color }}
+                          className={`origin-center transition-[scale,opacity] duration-300 [transform-box:fill-box] group-hover/dot:scale-125 group-hover/dot:opacity-40 ${
+                            overdue ? "vmap-alert opacity-30" : "opacity-20"
+                          }`}
+                        />
+                        <circle
+                          r={12}
+                          className={`fill-none transition-opacity group-hover/dot:opacity-90 group-focus-visible/dot:opacity-90 ${
+                            overdue ? "stroke-danger opacity-80" : "stroke-fg"
+                          } ${isSel ? "opacity-90" : overdue ? "" : "opacity-0"}`}
+                          strokeWidth={1.5}
+                        />
+                        <circle r={MAP.dotRadius} style={{ fill: t.color }} className="stroke-surface" strokeWidth={2} />
+                        <circle cx={-2} cy={-2.2} r={1.8} className="fill-white" opacity={0.4} />
+                      </g>
+                    </g>
+                  </g>
+                );
+              })}
+              {overflow.map((o) => {
+                const v = ventures[o.spoke];
+                return (
+                  <g
+                    key={o.key}
                     role="button"
                     tabIndex={0}
-                    aria-label={`Add a task to ${v.name}`}
-                    transform={`translate(${plus.x} ${plus.y})`}
-                    className="cursor-pointer opacity-0 outline-none transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+                    aria-label={`${o.count} more ${BANDS[o.band].toLowerCase()} in ${v.name}`}
+                    transform={`translate(${o.x} ${o.y})`}
+                    className="cursor-pointer outline-none"
                     onClick={() => select({ mode: "venture", id: v.id })}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select({ mode: "venture", id: v.id }); }
                     }}
                   >
-                    <title>{`Add a task to ${v.name}`}</title>
-                    <circle r={12} className="fill-surface stroke-accent-strong" strokeWidth={1.5} />
-                    <path d="M-5 0H5M0-5V5" className="stroke-accent-strong" strokeWidth={1.8} strokeLinecap="round" />
+                    <title>{`${o.count} more`}</title>
+                    <circle r={10} className="fill-surface-2 stroke-line-strong" strokeWidth={1} />
+                    <text y={3.5} textAnchor="middle" className="fill-muted text-[10px] font-semibold">
+                      +{o.count}
+                    </text>
                   </g>
-                )}
-              </g>
-            );
-          })}
-
-          <g
-            role="button"
-            tabIndex={0}
-            aria-label="LEU overview"
-            className="cursor-pointer outline-none"
-            onClick={() => select({ mode: "overview" })}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select({ mode: "overview" }); }
-            }}
-          >
-            <circle r={150} fill="url(#leu-core-glow)" />
-            {pulse > 0 && (
-              <circle key={pulse} r={MAP.coreRadius} className="animate-core-pulse fill-none stroke-accent-strong" strokeWidth={2} />
-            )}
-            {/* The LEU logo, floating. Silver on dark, gold on light (see .logo-dark / .logo-light). */}
-            <circle r={MAP.coreRadius} fill="transparent" />
-            <g className="motion-safe:animate-leu-float">
-              <image
-                href="/brand/leu-logo-silver.webp"
-                x={-58}
-                y={-46}
-                width={116}
-                height={113}
-                className="logo-dark drop-shadow-[0_10px_14px_rgb(0_0_0_/_0.55)]"
-              />
-              <image
-                href="/brand/leu-logo-gold.webp"
-                x={-58}
-                y={-46}
-                width={116}
-                height={109}
-                className="logo-light drop-shadow-[0_10px_14px_rgb(15_27_45_/_0.25)]"
-              />
+                );
+              })}
             </g>
-          </g>
-
-          <g>
-            {items.map((t) => {
-              const pos = positions.get(t.id);
-              if (!pos) return null;
-              const isSel = sel.mode === "task" && sel.id === t.id;
-              const dim = !matches(t);
-              const overdue = !t.done && t.dueDate !== null && t.dueDate < today;
-              return (
-                <g
-                  key={t.id}
-                  role="button"
-                  tabIndex={dim ? -1 : 0}
-                  aria-label={`${t.title}, ${t.assignee}, ${t.done ? "done" : t.dueDate ? followUpLabel(t.dueDate, today).text : "no due date"}`}
-                  style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}
-                  className={`group/dot cursor-pointer outline-none transition-[transform,opacity] duration-700 ease-[cubic-bezier(.2,.8,.2,1)] ${dim ? "opacity-15" : ""}`}
-                  onClick={() => select({ mode: "task", id: t.id })}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select({ mode: "task", id: t.id }); }
-                  }}
-                  onPointerEnter={(e) => showTip(t.id, e.currentTarget)}
-                  onPointerLeave={() => setTip(null)}
-                  onFocus={(e) => showTip(t.id, e.currentTarget)}
-                  onBlur={() => setTip(null)}
-                >
-                  {/* A little bigger on phones, where the whole map is shrunk. */}
-                  <g className="origin-center [transform-box:fill-box] max-md:scale-125">
-                    <circle r={11} fill="transparent" />
-                    <circle
-                      r={12}
-                      className={`fill-none transition-opacity group-hover/dot:opacity-90 group-focus-visible/dot:opacity-90 ${
-                        overdue ? "stroke-danger opacity-80" : "stroke-fg"
-                      } ${isSel ? "opacity-90" : overdue ? "" : "opacity-0"}`}
-                      strokeWidth={1.5}
-                    />
-                    <circle
-                      r={MAP.dotRadius}
-                      style={{ fill: t.color }}
-                      className="stroke-surface"
-                      strokeWidth={2}
-                    />
-                  </g>
-                </g>
-              );
-            })}
-            {overflow.map((o) => {
-              const v = ventures[o.spoke];
-              return (
-                <g
-                  key={o.key}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${o.count} more ${BANDS[o.band].toLowerCase()} in ${v.name}`}
-                  transform={`translate(${o.x} ${o.y})`}
-                  className="cursor-pointer outline-none"
-                  onClick={() => select({ mode: "venture", id: v.id })}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select({ mode: "venture", id: v.id }); }
-                  }}
-                >
-                  <title>{`${o.count} more`}</title>
-                  <circle r={10} className="fill-surface-2 stroke-line-strong" strokeWidth={1} />
-                  <text y={3.5} textAnchor="middle" className="fill-muted text-[10px] font-semibold">
-                    +{o.count}
-                  </text>
-                </g>
-              );
-            })}
-          </g>
-        </svg>
+          </svg>
+        </div>
 
         {tip && tipTask && (
           <div
