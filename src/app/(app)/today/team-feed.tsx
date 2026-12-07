@@ -12,14 +12,24 @@ const TONE_STYLES = {
 
 // The team's latest actions, newest first. Not cut off by time, so there's
 // always something here even on a slow day.
-export function TeamFeed({ items, meId, capped }: { items: FeedItem[]; meId: string; capped: boolean }) {
+export function TeamFeed({
+  items,
+  meId,
+  capped,
+  emptyText,
+}: {
+  items: FeedItem[];
+  meId: string;
+  capped: boolean;
+  emptyText?: string; // when the feed is narrowed to one person
+}) {
   const now = new Date();
 
   if (items.length === 0) {
     return (
       <div className="empty">
         <Activity aria-hidden="true" className="empty-icon" strokeWidth={1.75} />
-        <p>Nothing yet. Log a call on one of your leads and you&apos;ll be first on the board.</p>
+        <p>{emptyText ?? "Nothing yet. Log a call on one of your leads and you'll be first on the board."}</p>
       </div>
     );
   }

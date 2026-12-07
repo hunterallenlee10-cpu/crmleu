@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(27);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@test.local', '{"full_name":"Admin"}'),
@@ -96,6 +96,16 @@ select results_eq(
 select isnt_empty(
   $$select 1 from public.team_feed() where created_at < now() - interval '30 days'$$,
   'the feed isn''t cut off at 24 hours, so older work still shows'
+);
+select results_eq(
+  $$select count(*)::int from public.team_feed(100, '00000000-0000-0000-0000-0000000000a1')$$,
+  $$values (8)$$,
+  'the feed can be narrowed to one person, and still finds all their entries'
+);
+select is_empty(
+  $$select 1 from public.team_feed(100, '00000000-0000-0000-0000-0000000000a1')
+    where user_id <> '00000000-0000-0000-0000-0000000000a1'$$,
+  'and then shows nobody else'
 );
 select results_eq(
   $$select count(*)::int from public.team_feed(3)$$,

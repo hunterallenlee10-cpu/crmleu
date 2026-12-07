@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AlarmClock, CircleAlert, Inbox, ListChecks, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { z } from "zod";
 import { LeadRow } from "@/components/lead-row";
 import { getProfile } from "@/lib/auth";
 import { addDays, todayNY } from "@/lib/dates";
@@ -13,6 +14,7 @@ import { TaskItem } from "../tasks/task-item";
 import { Announcements, type Announcement, type SeenCount } from "./announcements";
 import { Leaderboard } from "./leaderboard";
 import { SidebarTabs } from "./sidebar-tabs";
+import { FeedFilter } from "./feed-filter";
 import { TeamFeed } from "./team-feed";
 
 export const metadata: Metadata = { title: "Today" };
@@ -31,6 +33,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const sp = await searchParams;
   const period: Period = PERIODS.find((p) => p.value === sp.board)?.value ?? DEFAULT_PERIOD;
   const sort: Metric = METRICS.find((m) => m.value === sp.sort)?.value ?? "points";
+  // The team feed can be narrowed to one person (?feed=<their id>).
+  const feedPerson = typeof sp.feed === "string" && z.guid().safeParse(sp.feed).success ? sp.feed : "";
 
   // My open leads that are due (or overdue), plus fresh New leads assigned to me.
   const supabase = await createClient();
@@ -60,7 +64,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     getTeamMembers(supabase),
     // The whole team. These only return names and counts for other people's work.
     supabase.rpc("team_leaderboard", { p_period: period }),
-    supabase.rpc("team_feed", { p_limit: FEED_LIMIT }),
+    supabase.rpc("team_feed", { p_limit: FEED_LIMIT, ...(feedPerson ? { p_user: feedPerson } : {}) }),
     supabase
       .from("announcements")
       .select("id, body, author_id, created_at")
@@ -80,6 +84,11 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
 
   const board = toBoardRows(boardRes.data);
   const feed = toFeedItems(feedRes.data);
+  // Reps are who the feed shows, so they're who you can filter by. You first.
+  const feedPeople = members
+    .filter((m) => m.role === "rep" && (m.active || m.id === feedPerson))
+    .map((m) => ({ id: m.id, name: m.id === profile.id ? "You" : m.full_name }))
+    .sort((a, b) => (a.name === "You" ? -1 : b.name === "You" ? 1 : 0));
   const leadCounts = toLeadCounts(leadCountRes.data);
   const weekly = weeklyRes.error ? null : toWeeklyTouches(weeklyRes.data);
   const news = newsRes.data ?? [];
@@ -182,7 +191,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
               feedRes.error ? (
                 <p className="text-sm text-danger">Couldn&apos;t load the team feed.</p>
               ) : (
-                <TeamFeed items={feed} meId={profile.id} capped={feed.length >= FEED_LIMIT} />
+                <>
+                  <FeedFilter value={feedPerson} people={feedPeople} />
+                  <TeamFeed
+                    items={feed}
+                    meId={profile.id}
+                    capped={feed.length >= FEED_LIMIT}
+                    emptyText={feedPerson ? `Nothing from ${feedPerson === profile.id ? "you" : (names[feedPerson] ?? "them")} yet.` : undefined}
+                  />
+                </>
               )
             }
             news={
