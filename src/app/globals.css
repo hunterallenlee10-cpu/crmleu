@@ -346,6 +346,143 @@ input[type="radio"] {
   }
 }
 
+/*
+  The team chart (Ventures → Team), in the same language as the map: a soft
+  glow behind it, cards that rise in and lift under the pointer, sparks that
+  travel down the lines, and a turning platinum edge on your own card.
+*/
+@property --org-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@layer components {
+  .org-sky {
+    background:
+      radial-gradient(ellipse 50% 60% at 50% 0%, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 75%),
+      radial-gradient(circle, color-mix(in srgb, var(--color-fg) 9%, transparent) 1px, transparent 1.5px) 0 0 / 22px 22px,
+      var(--color-surface);
+  }
+  .org-card {
+    position: relative;
+    --person: var(--color-accent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-fg) 5%, var(--color-surface-2)), var(--color-surface-2) 60%);
+    transition: translate 250ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 250ms, border-color 150ms, background-color 150ms;
+    animation: pop-in 480ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .org-card:hover {
+    translate: 0 -3px;
+    box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--person) 70%, transparent), 0 4px 12px -6px rgb(0 0 0 / 0.35);
+  }
+  /* A line of the person's colour along the top edge. */
+  .org-card::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 14%;
+    right: 14%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--person), transparent);
+    opacity: 0.75;
+    transition: left 300ms, right 300ms, opacity 300ms;
+    pointer-events: none;
+  }
+  .org-card:hover::before {
+    left: 4%;
+    right: 4%;
+    opacity: 1;
+  }
+  /* Your own card: a platinum highlight that travels round the edge. */
+  .org-card-me::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--org-angle), transparent 0% 50%, var(--color-accent-strong) 78%, transparent 96%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+  .org-avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--person);
+    background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--person) 45%, var(--color-surface-2)), color-mix(in srgb, var(--person) 14%, var(--color-surface-2)));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--person) 14%, transparent), 0 0 14px -2px color-mix(in srgb, var(--person) 55%, transparent);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: box-shadow 250ms;
+  }
+  .org-card:hover .org-avatar {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--person) 22%, transparent), 0 0 20px 0 color-mix(in srgb, var(--person) 70%, transparent);
+  }
+  .org-chip {
+    transition: translate 150ms, border-color 150ms, background-color 150ms;
+  }
+  .org-chip:hover {
+    translate: 0 -1px;
+    border-color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  }
+  .org-outline {
+    border-left: 1px solid transparent;
+    border-image: linear-gradient(180deg, var(--color-accent), var(--color-line-strong) 40%, transparent) 1;
+  }
+  .org-spark {
+    display: none;
+  }
+}
+@keyframes org-turn {
+  to { --org-angle: 360deg; }
+}
+@keyframes org-spark {
+  0% { translate: 0 0; opacity: 0; }
+  15% { opacity: 1; }
+  30%, 100% { translate: 0 1.25rem; opacity: 0; }
+}
+@keyframes org-live {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 70%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 5px transparent; }
+}
+@keyframes org-target {
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent), 0 0 24px -4px color-mix(in srgb, var(--color-accent) 60%, transparent); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .org-card-me::after {
+    animation: org-turn 5s linear infinite;
+  }
+  .org-live {
+    animation: org-live 2.4s ease-out infinite;
+  }
+  .org-target {
+    animation: pop-in 1ms backwards, org-target 1.4s ease-in-out infinite;
+  }
+  @media (min-width: 768px) {
+    .org-children > li > .org-spark {
+      display: block;
+      position: absolute;
+      top: -3px;
+      left: calc(50% - 2.5px);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--color-accent-strong);
+      box-shadow: 0 0 8px 2px color-mix(in srgb, var(--color-accent-strong) 70%, transparent);
+      opacity: 0;
+      animation: org-spark 4.2s ease-in infinite;
+    }
+    .org-fit[data-wrap] .org-leaves > li > .org-spark {
+      display: none;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -502,6 +639,7 @@ input[type="radio"] {
      under their manager's card. Computers only; phones get an outline. */
   /* Each row fills the width it's given; boxes share it and shrink to fit. */
   .org-children {
+    --org-line: color-mix(in srgb, var(--color-accent) 45%, var(--color-line-strong));
     position: relative;
     display: flex;
     align-self: stretch;
@@ -514,7 +652,7 @@ input[type="radio"] {
     top: 0;
     left: 50%;
     height: 1.25rem;
-    border-left: 1px solid var(--color-line-strong);
+    border-left: 1px solid var(--org-line);
   }
   .org-children > li {
     position: relative;
@@ -531,14 +669,14 @@ input[type="radio"] {
     top: 0;
     width: 50%;
     height: 1.25rem;
-    border-top: 1px solid var(--color-line-strong);
+    border-top: 1px solid var(--org-line);
   }
   .org-children > li::before {
     right: 50%;
   }
   .org-children > li::after {
     left: 50%;
-    border-left: 1px solid var(--color-line-strong);
+    border-left: 1px solid var(--org-line);
   }
   .org-children > li:first-child::before,
   .org-children > li:last-child::after {
@@ -556,7 +694,7 @@ input[type="radio"] {
     gap: 0.75rem;
     margin-top: 1.25rem;
     padding: 0.75rem;
-    border: 1px solid var(--color-line-strong);
+    border: 1px solid var(--org-line);
     border-radius: var(--radius-card);
   }
   .org-fit[data-wrap] .org-leaves::before {
