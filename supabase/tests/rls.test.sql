@@ -1,9 +1,10 @@
--- Proves reps are walled off from each other's leads by the database itself.
+-- Proves reps can see each other's leads but only change their own, enforced
+-- by the database itself.
 -- Run with: npx supabase test db   (or scripts/db-test/run.sh without Docker)
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(32);
+select plan(33);
 
 -- People: one admin, two reps.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -47,25 +48,25 @@ select is(
 select pg_temp.login_as('00000000-0000-0000-0000-0000000000a1');
 
 select results_eq(
-  'select id from public.leads',
-  $$values ('11111111-1111-1111-1111-1111111111a1'::uuid)$$,
-  'rep A sees only their own lead'
+  'select id from public.leads order by id',
+  $$values ('11111111-1111-1111-1111-1111111111a1'::uuid), ('11111111-1111-1111-1111-1111111111b1'::uuid)$$,
+  'rep A can see every lead on the team, not just their own'
 );
 
-select is_empty(
+select isnt_empty(
   $$select 1 from public.leads where id = '11111111-1111-1111-1111-1111111111b1'$$,
-  'rep A cannot read rep B''s lead by id'
+  'rep A can read rep B''s lead by id'
 );
 
-select is_empty(
+select isnt_empty(
   $$select 1 from public.activities where lead_id = '11111111-1111-1111-1111-1111111111b1'$$,
-  'rep A cannot read activities on rep B''s lead'
+  'rep A can read the history (notes included) on rep B''s lead'
 );
 
 select results_eq(
   'select count(*)::int from public.activities',
-  'values (1)',
-  'rep A sees only activities on their own lead'
+  'values (2)',
+  'rep A sees activities on every lead'
 );
 
 -- Writes against B's lead silently match zero rows under RLS...
@@ -194,6 +195,11 @@ select results_eq(
     where lead_id = '11111111-1111-1111-1111-1111111111a1' and type = 'note'$$,
   $$values ('A''s note')$$,
   '...and rep A''s activities were not deleted'
+);
+select results_eq(
+  $$select body from public.activities where lead_id = '11111111-1111-1111-1111-1111111111b1'$$,
+  $$values ('B''s secret note')$$,
+  '...and rep B''s note was not rewritten'
 );
 select results_eq(
   $$select role::text, commission_rate from public.profiles where id = '00000000-0000-0000-0000-0000000000a1'$$,

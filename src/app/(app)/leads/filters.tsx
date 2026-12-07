@@ -11,9 +11,12 @@ export type FilterOption = { value: string; label: string };
 export function LeadFilters({
   niches,
   owners,
+  allOwnersLabel = "All owners",
 }: {
   niches: string[];
-  owners?: FilterOption[]; // admin only
+  owners?: FilterOption[];
+  // The owner dropdown's default (no filter) choice.
+  allOwnersLabel?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -65,7 +68,7 @@ export function LeadFilters({
         </select>
         {owners && (
           <select aria-label="Owner" className="input sm:w-48" value={filters.owner} onChange={set("owner")}>
-            <option value="">All owners</option>
+            <option value="">{allOwnersLabel}</option>
             {owners.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         )}

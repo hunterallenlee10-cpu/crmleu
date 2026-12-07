@@ -10,7 +10,8 @@ Stack: Next.js (App Router, TypeScript) + Tailwind, with Supabase for Postgres, 
 
 Permissions are enforced by Postgres row-level security (RLS) and triggers, not only by the UI. Everything is in `supabase/migrations/`.
 
-- **Reps** see and edit only leads where they are the owner.
+- **Reps** can see every lead on the team, with its full history and notes, but can only edit leads where they are the owner.
+  - On someone else's lead they can't change details, the stage or the follow-up date, log activity or add notes.
   - They can't reassign or delete leads.
   - They can't edit or delete activity entries.
   - They can't change their own role or commission rate.
@@ -238,9 +239,11 @@ Besides each person's own overdue, due and new leads, **Today** shows the whole 
   - Under each announcement, everyone sees **Seen by 4 of 6**: how many people have pressed Got it, out of everyone active on the team except whoever posted it. It's a count only; no names are shown.
   - Up to the 20 most recent unacknowledged announcements pop up, so someone new to the team sees recent ones too. Acknowledgments are stored in `announcement_acks` (who and when); admins can read everyone's, reps only their own.
 
-Reps see each other's names and counts but not the other reps' leads: business names and notes appear only on their own entries. Admins looking at the page see business names on every entry. Reassignments aren't shown. Admins are ranked on the leaderboard like everyone else, but their work stays out of the feed.
+Everyone sees which lead each feed entry was on and can click through to it (read-only unless it's their own). Reassignments aren't shown. Admins are ranked on the leaderboard like everyone else, but their work stays out of the feed.
 
-On **Leads**, admins see every lead, can filter by owner, and can tick leads to reassign or delete them in bulk (Delete asks to confirm first). On a lead's page, admins can also change the owner, delete the lead, or delete history entries.
+On **Leads**, reps open on **My leads**. The owner dropdown switches to **Everyone**, **Unassigned** or one person's leads; other people's leads show the owner's name and open read-only, with a note at the top saying whose lead it is. The full history, notes included, is visible, but the follow-up, log, stage, add-note and edit controls are hidden, and so are the Call/Text buttons. The database refuses those changes anyway. **Pipeline** and **Today** still show only your own leads.
+
+Admins see every lead, can filter by owner, and can tick leads to reassign or delete them in bulk (Delete asks to confirm first). On a lead's page, admins can also change the owner, delete the lead, or delete history entries.
 
 ## 9. Tests
 
@@ -252,7 +255,7 @@ npm run test:db:no-docker   # the same database tests on a plain local Postgres 
 
 The database tests (`supabase/tests/*.test.sql`) prove that:
 
-- a rep cannot read, edit or delete another rep's lead, or see or add activities on it;
+- a rep can read every lead and its history (notes included), but cannot edit or delete another rep's lead, or add or rewrite activities on it;
 - a rep cannot reassign leads, delete leads, or delete activity entries;
 - a rep can fix the text of calls, texts and notes they logged on leads they own, an admin can fix anyone's, and nobody can rewrite stage changes or reassignments or change an entry's author, time or lead;
 - a rep cannot change their own role or commission rate;
@@ -280,7 +283,7 @@ src/lib/normalize.ts    phone / business-name normalization (mirrors the SQL)
 src/lib/leads.ts        lead validation, duplicate check, and changeLeadStage() (every stage change goes through it)
 src/lib/dates.ts        "today" and follow-up dates in America/New_York
 src/app/(app)/today     overdue + due-today follow-ups, newly assigned leads
-src/app/(app)/leads     my leads list, new lead, lead detail (edit, call/text, log, follow-up, stage, history)
+src/app/(app)/leads     leads list (mine or the team's), new lead, lead detail (edit, call/text, log, follow-up, stage, history)
 src/app/(app)/pipeline  kanban board (press-and-hold to drag on phones)
 src/app/(app)/tasks     team task list (admins assign; everyone ticks off their own)
 src/app/(app)/ventures  ventures map (hover bubble, side panel), list, team chart (add promotions, drag them onto people), edit ventures (admins)
