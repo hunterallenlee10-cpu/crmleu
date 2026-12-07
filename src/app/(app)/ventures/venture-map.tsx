@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { followUpLabel } from "@/lib/dates";
 import {
   BANDS,
@@ -18,7 +18,9 @@ import {
   spokeAngle,
 } from "@/lib/venture-map";
 import { STATUS_COLOR, STATUS_LABEL, VENTURE_STATUSES } from "@/lib/ventures";
-import { setTaskDone } from "../tasks/actions";
+import type { Task } from "@/lib/types";
+import { deleteTask, setTaskDone } from "../tasks/actions";
+import { TaskForm } from "../tasks/task-form";
 import { DueLabel, ProgressBar, StatusPill, Timeline, hasTimeline } from "./bits";
 import { QuickAddTask, VentureForm, type Person, type VentureDetails } from "./venture-forms";
 
@@ -35,6 +37,7 @@ export type MapTask = {
   done: boolean;
   everyone: boolean; // each rep ticks it off for themselves, on the Tasks page
   canCheck: boolean;
+  task: Task; // the saved task, for the admin's edit form
 };
 
 type Selection =
@@ -215,7 +218,7 @@ export function VentureMap({
   const bubbleVenture = bubble ? ventureById(bubble.id) : undefined;
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-stretch">
       <div ref={stageRef} className="relative rounded-card border border-line bg-surface">
         <svg
           ref={svgRef}
@@ -535,8 +538,8 @@ export function VentureMap({
           />
         )}
 
-        <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-5 py-3 text-xs text-muted">
-          <span className="flex w-full flex-wrap items-center gap-x-4 gap-y-1">
+        <div className="flex flex-col gap-1.5 border-t border-line px-5 py-3 text-xs text-muted">
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {VENTURE_STATUSES.map((st) => (
               <span key={st} className="inline-flex items-center gap-1.5">
                 <span
@@ -548,23 +551,28 @@ export function VentureMap({
               </span>
             ))}
           </span>
-          <span className="max-md:hidden">Each branch is a venture. Hover its name for the details.</span>
-          <span className="md:hidden">Each branch is a venture. Tap it for the details.</span>
-          <span>Dots are tasks: the sooner they&apos;re due, the closer to LEU. Done tasks join the core.</span>
-          {isAdmin && <span className="max-md:hidden">Press + on a branch to add a task.</span>}
-          {isAdmin && <span className="md:hidden">Tap a branch to add a task to it.</span>}
-        </p>
+          <span className="text-faint">
+            <span className="max-md:hidden">Hover a venture for details</span>
+            <span className="md:hidden">Tap a venture for details</span>
+            {" · "}Dots are tasks, closer to LEU means due sooner
+            {isAdmin && <span className="max-md:hidden"> · + adds a task</span>}
+          </span>
+        </div>
       </div>
 
       <aside
         ref={panelRef}
-        className="card space-y-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
+        className="card space-y-5 lg:h-0 lg:min-h-full lg:overflow-y-auto lg:overscroll-contain"
         aria-live="polite"
       >
         {sel.mode === "task" && selectedTask ? (
           <TaskPanel
+            key={selectedTask.id}
             task={selectedTask}
             venture={ventureById(selectedTask.ventureId)}
+            ventures={ventures}
+            people={people}
+            isAdmin={isAdmin}
             today={today}
             error={error}
             onBack={() => select({ mode: "venture", id: selectedTask.ventureId })}
@@ -959,6 +967,9 @@ function VenturePanel({
 function TaskPanel({
   task,
   venture,
+  ventures,
+  people,
+  isAdmin,
   today,
   error,
   onBack,
@@ -966,11 +977,46 @@ function TaskPanel({
 }: {
   task: MapTask;
   venture?: MapVenture;
+  ventures: MapVenture[];
+  people: Person[];
+  isAdmin: boolean;
   today: string;
   error: string;
   onBack: () => void;
   onTick: (done: boolean) => void;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [removeError, setRemoveError] = useState("");
+  const [removing, startRemove] = useTransition();
+  const stopEditing = useCallback(() => setEditing(false), []);
+
+  // Admins: delete the task, then go back to its venture.
+  function remove() {
+    if (!confirm(`Delete "${task.title}"? This can't be undone.`)) return;
+    setRemoveError("");
+    startRemove(async () => {
+      const res = await deleteTask(task.id);
+      if (res.error) setRemoveError(res.error);
+      else onBack();
+    });
+  }
+
+  if (editing) {
+    return (
+      <>
+        <BackButton onClick={stopEditing}>{task.title}</BackButton>
+        <h2 className="section-title">Edit task</h2>
+        <TaskForm
+          assignees={people}
+          ventures={ventures.map((v) => ({ id: v.id, name: v.name }))}
+          task={task.task}
+          assigneeName={task.assignee}
+          onDone={stopEditing}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <BackButton onClick={onBack}>{venture?.name ?? "Venture"}</BackButton>
@@ -1009,10 +1055,27 @@ function TaskPanel({
       )}
       {task.done && <p className="text-xs font-medium text-success">Done. It has joined the core.</p>}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {removeError && <p role="alert" className="text-sm text-danger">{removeError}</p>}
 
-      <Link href="/tasks" className="btn btn-secondary w-full">
-        Open the task list
-      </Link>
+      {isAdmin ? (
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setEditing(true)} disabled={removing} className="btn btn-secondary">
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={remove}
+            disabled={removing}
+            className="btn btn-secondary hover:border-danger/40 hover:bg-danger/[0.08] hover:text-danger"
+          >
+            {removing ? "Deleting…" : "Delete"}
+          </button>
+        </div>
+      ) : (
+        <Link href="/tasks" className="btn btn-secondary w-full">
+          Open the task list
+        </Link>
+      )}
     </>
   );
 }

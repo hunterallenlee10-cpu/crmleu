@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export type PersonChip = { value: string; label: string; color: string; count: number };
 
-// Filters and the Map / List switch live in the URL, like the lead filters.
+// The person filter lives in the URL, like the lead filters.
 function useSetParam() {
   const router = useRouter();
   const pathname = usePathname();
@@ -18,7 +18,7 @@ function useSetParam() {
   };
 }
 
-// Picking a person fades everyone else's dots on the map and narrows the list.
+// Picking a person fades everyone else's dots on the map.
 export function PersonChips({ value, people, total }: { value: string; people: PersonChip[]; total: number }) {
   const setParam = useSetParam();
   const chip = (v: string, label: string, count: number, color?: string) => {
@@ -41,30 +41,6 @@ export function PersonChips({ value, people, total }: { value: string; people: P
     <div role="group" aria-label="Show tasks for" className="flex min-w-0 flex-wrap gap-2">
       {chip("", "Everyone", total)}
       {people.map((p) => chip(p.value, p.label, p.count, p.color))}
-    </div>
-  );
-}
-
-export type VenturesView = "map" | "list" | "team";
-
-// Map, list or the team's org chart, on every screen size.
-export function ViewSwitch({ value }: { value: VenturesView }) {
-  const setParam = useSetParam();
-  return (
-    <div role="group" aria-label="View" className="inline-flex gap-1 rounded-control border border-line bg-surface p-1">
-      {(["map", "list", "team"] as const).map((v) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={value === v}
-          onClick={() => setParam("view", v === "map" ? "" : v)}
-          className={`min-h-8 rounded-control px-3 text-label font-medium capitalize transition-colors ${
-            value === v ? "bg-surface-2 text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-muted hover:text-fg"
-          }`}
-        >
-          {v}
-        </button>
-      ))}
     </div>
   );
 }
