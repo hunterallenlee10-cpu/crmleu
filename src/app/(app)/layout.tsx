@@ -1,12 +1,28 @@
 import Link from "next/link";
+import type { Announcement } from "@/app/(app)/today/announcements";
+import { AnnouncementPopup } from "@/components/announcement-popup";
 import { BrandName } from "@/components/brand";
 import { DesktopNav, MobileNav } from "@/components/nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getProfile } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { getTeamMembers } from "@/lib/team";
 import { getTheme } from "@/lib/theme";
 
+// Announcements the signed-in person still has to acknowledge, oldest first.
+// The layout renders on every full page load (opening the app, signing in,
+// refreshing), so that's when they pop up.
+async function getUnreadAnnouncements() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_unread_announcements");
+  // Before the migration has run, or if it fails, just don't pop anything up.
+  if (error || !data?.length) return { items: [] as Announcement[], names: {} };
+  const members = await getTeamMembers(supabase);
+  return { items: data as Announcement[], names: Object.fromEntries(members.map((m) => [m.id, m.full_name])) };
+}
+
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const [profile, theme] = await Promise.all([getProfile(), getTheme()]);
+  const [profile, theme, unread] = await Promise.all([getProfile(), getTheme(), getUnreadAnnouncements()]);
 
   return (
     <>
@@ -32,6 +48,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </header>
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-28 md:pt-10 md:pb-16">{children}</main>
       <MobileNav role={profile.role} />
+      {unread.items.length > 0 && <AnnouncementPopup items={unread.items} names={unread.names} />}
     </>
   );
 }
