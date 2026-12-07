@@ -37,6 +37,9 @@ export type Profile = {
   // Missing until the team_hierarchy migration has run.
   title?: string | null;
   reports_to?: string | null;
+  // An admin who switched on Rep view: `role` reads "rep" so every page shows
+  // what a sales rep sees. The database still knows they're an admin.
+  repView?: boolean;
 };
 
 export type Lead = {

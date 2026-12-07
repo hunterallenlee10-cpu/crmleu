@@ -228,6 +228,10 @@ Admins get an **Admin** tab with four pages:
   - When the `venture_co_leads` migration runs, anyone whose title is already "<venture> Lead" (or "<venture> Co-Lead") is put on that venture as its lead (or a co-lead), if the seat is free.
 - Ventures replaced the old Projects page. When the `ventures` migration runs, each project is copied into a task on its venture (its checklist goes into the task's details, and a fully ticked project becomes a done task). The old `projects` tables are kept, unused, as an archive. Old `/projects` links redirect to `/ventures`.
 
+### Rep view (admins)
+
+The **Rep view** switch in the header (an eye icon on phones) shows the whole app the way a sales rep sees it: no Admin pages or admin-only buttons, the rep versions of Leads, Tasks, Ventures and lead pages, and a banner saying you're in Rep view with **Back to admin view**. It uses your own leads and tasks as the rep's. It's a cookie that only ever takes permissions away (the database still knows you're an admin), and it turns off when you sign out or close the browser. Switching it on from an Admin page takes you to Today.
+
 ### The Today page (everyone)
 
 Besides each person's own overdue, due and new leads, **Today** shows the whole team:
