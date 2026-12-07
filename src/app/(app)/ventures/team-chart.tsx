@@ -265,7 +265,7 @@ export function TeamChart({
           <div className="space-y-5 max-md:hidden">
             {!branches.length && <OpenRoles promotions={promotions} place="desktop" className="card" />}
             {branches.map((n, i) => (
-              <FitChart key={n.person.id} className="card relative overflow-x-auto">
+              <FitChart key={n.person.id} className="card org-sky relative overflow-x-auto">
                 {i === 0 && (
                   <OpenRoles
                     promotions={promotions}
@@ -450,7 +450,7 @@ function RoleChip({ label, lifted, active }: { label: string; lifted?: boolean; 
           ? "cursor-grabbing border-accent bg-surface-2 shadow-float"
           : active
             ? "border-accent bg-accent/[0.12]"
-            : "border-dashed border-line-strong"
+            : "org-chip border-dashed border-line-strong"
       }`}
     >
       <span className="truncate" title={label}>{label}</span>
@@ -499,17 +499,19 @@ function DraggableRole({ promotion, place }: { promotion: Promotion; place: Plac
   );
 }
 
-function ChartBranch({ node }: { node: Node }) {
+function ChartBranch({ node, depth = 0 }: { node: Node; depth?: number }) {
   // A row of people with no one under them can wrap when space runs out.
   const leaves = node.reports.length > 1 && node.reports.every((r) => !r.reports.length);
   return (
     <>
-      <PersonCard node={node} place="desktop" />
+      <PersonCard node={node} place="desktop" depth={depth} />
       {node.reports.length > 0 && (
         <ul className={leaves ? "org-children org-leaves" : "org-children"}>
-          {node.reports.map((r) => (
+          {node.reports.map((r, i) => (
             <li key={r.person.id}>
-              <ChartBranch node={r} />
+              {/* A spark of light drops down the line into each report's card. */}
+              <span aria-hidden="true" className="org-spark" style={{ animationDelay: `${depth * 0.9 + i * 0.35}s` }} />
+              <ChartBranch node={r} depth={depth + 1} />
             </li>
           ))}
         </ul>
@@ -523,7 +525,7 @@ function OutlineItem({ node }: { node: Node }) {
     <li className="space-y-3">
       <PersonCard node={node} size="wide" place="phone" />
       {node.reports.length > 0 && (
-        <ul className="ml-3 space-y-3 border-l border-line-strong pl-3">
+        <ul className="org-outline ml-3 space-y-3 pl-3">
           {node.reports.map((r) => <OutlineItem key={r.person.id} node={r} />)}
         </ul>
       )}
@@ -535,7 +537,23 @@ function OutlineItem({ node }: { node: Node }) {
 // "wide" fills the phone outline.
 const CARD_WIDTH = { fit: "w-full max-w-56 min-w-28", fixed: "w-56", wide: "w-full" };
 
-function PersonCard({ node, size = "fit", place }: { node: Node; size?: keyof typeof CARD_WIDTH; place: Place }) {
+// "Hunter Lee" → "HL", for the badge on each card.
+function initials(name: string) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return ((words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
+}
+
+function PersonCard({
+  node,
+  size = "fit",
+  place,
+  depth = 0,
+}: {
+  node: Node;
+  size?: keyof typeof CARD_WIDTH;
+  place: Place;
+  depth?: number;
+}) {
   const { isAdmin, seats, dragging, picked, give, take } = useChart();
   const p = node.person;
   const { setNodeRef, isOver } = useDroppable({ id: `${place}:${p.id}`, data: { personId: p.id }, disabled: !isAdmin });
@@ -556,18 +574,19 @@ function PersonCard({ node, size = "fit", place }: { node: Node; size?: keyof ty
       ? "border-accent bg-accent/[0.1] shadow-[inset_0_0_0_1px_var(--color-accent)]"
       : "border-danger/60 bg-danger/[0.06]"
     : dragging && fits
-      ? "border-dashed border-accent/70"
+      ? "org-target border-dashed border-accent/70"
       : p.isMe
-        ? "border-accent shadow-[inset_0_0_0_1px_var(--color-accent)]"
+        ? "org-card-me border-accent/50"
         : "border-line";
 
   return (
     <article
       ref={setNodeRef}
-      className={`space-y-2 rounded-card border bg-surface-2 p-3 text-left text-sm transition-colors duration-150 ${CARD_WIDTH[size]} ${ring}`}
+      style={{ "--person": p.color, animationDelay: `${depth * 110}ms` } as React.CSSProperties}
+      className={`org-card space-y-2 rounded-card border bg-surface-2 p-3 text-left text-sm ${CARD_WIDTH[size]} ${ring}`}
     >
-      <div className="flex items-start gap-2">
-        <span aria-hidden="true" className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
+      <div className="flex items-start gap-2.5">
+        <span aria-hidden="true" className="org-avatar">{initials(p.name)}</span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold break-words">
             {p.name}
@@ -593,8 +612,10 @@ function PersonCard({ node, size = "fit", place }: { node: Node; size?: keyof ty
               >
                 <span
                   aria-hidden="true"
-                  className={`size-2 shrink-0 rounded-full ${v.status === "idea" ? "border-[1.5px] bg-surface" : ""}`}
-                  style={v.status === "idea" ? { borderColor: STATUS_COLOR[v.status] } : { background: STATUS_COLOR[v.status] }}
+                  className={`size-2 shrink-0 rounded-full ${
+                    v.status === "idea" ? "border-[1.5px] bg-surface" : v.status === "live" ? "org-live bg-current" : "bg-current"
+                  }`}
+                  style={v.status === "idea" ? { borderColor: STATUS_COLOR[v.status] } : { color: STATUS_COLOR[v.status] }}
                 />
                 <span className="truncate">{label}</span>
                 {isAdmin && (
