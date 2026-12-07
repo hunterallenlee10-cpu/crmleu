@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(16);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@test.local', '{"full_name":"Admin"}'),
@@ -89,7 +89,47 @@ select results_eq(
 );
 
 -------------------------------------------------------------------------------
+-- Seen counts: Rep A has acknowledged "First". Of = Rep A + Rep B (the author
+-- and the deactivated rep don't count).
+select pg_temp.login_as('00000000-0000-0000-0000-0000000000b1');
+
+select results_eq(
+  $$select announcement_id, seen, total from public.announcement_seen_counts(
+      array['66666666-0000-0000-0000-000000000001', '66666666-0000-0000-0000-000000000002']::uuid[])
+    order by announcement_id$$,
+  $$values ('66666666-0000-0000-0000-000000000001'::uuid, 1, 2),
+           ('66666666-0000-0000-0000-000000000002'::uuid, 0, 2)$$,
+  'any rep can see how many people have seen each announcement'
+);
+
+reset role;
+insert into public.announcement_acks (announcement_id, user_id) values
+  ('66666666-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1');
+select pg_temp.login_as('00000000-0000-0000-0000-0000000000b1');
+select is(
+  (select seen from public.announcement_seen_counts(array['66666666-0000-0000-0000-000000000001']::uuid[])),
+  1,
+  'deactivated people are left out of the seen count'
+);
+
+reset role;
+update public.profiles set active = true where id = '00000000-0000-0000-0000-0000000000d1';
+select pg_temp.login_as('00000000-0000-0000-0000-0000000000b1');
+select results_eq(
+  $$select seen, total from public.announcement_seen_counts(array['66666666-0000-0000-0000-000000000001']::uuid[])$$,
+  $$values (2, 3)$$,
+  'reactivating someone puts them back in both counts'
+);
+reset role;
+update public.profiles set active = false where id = '00000000-0000-0000-0000-0000000000d1';
+
+-------------------------------------------------------------------------------
 select pg_temp.login_as('00000000-0000-0000-0000-0000000000d1');
+select throws_ok(
+  $$select * from public.announcement_seen_counts(array['66666666-0000-0000-0000-000000000001']::uuid[])$$,
+  '42501', null,
+  'deactivated users cannot read seen counts'
+);
 select throws_ok(
   $$insert into public.announcement_acks (announcement_id) values ('66666666-0000-0000-0000-000000000002')$$,
   '42501', null,
