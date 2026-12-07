@@ -3,6 +3,7 @@ import type { Announcement } from "@/app/(app)/today/announcements";
 import { AnnouncementPopup } from "@/components/announcement-popup";
 import { BrandName } from "@/components/brand";
 import { DesktopNav, MobileNav } from "@/components/nav";
+import { RepViewBanner, RepViewToggle } from "@/components/rep-view-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <DesktopNav role={profile.role} />
           <div className="flex items-center gap-1">
             <span className="mr-1 hidden text-sm text-muted lg:inline">{profile.full_name}</span>
+            {(profile.role === "admin" || profile.repView) && <RepViewToggle on={Boolean(profile.repView)} />}
             <ThemeToggle initial={theme} />
             <form action="/auth/signout" method="post">
               <button
@@ -46,6 +48,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </div>
         </div>
       </header>
+      {profile.repView && <RepViewBanner />}
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-28 md:pt-10 md:pb-16">{children}</main>
       <MobileNav role={profile.role} />
       {unread.items.length > 0 && <AnnouncementPopup items={unread.items} names={unread.names} />}
