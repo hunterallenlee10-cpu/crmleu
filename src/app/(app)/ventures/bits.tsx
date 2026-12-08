@@ -1,42 +1,10 @@
-import { followUpLabel, formatDate } from "@/lib/dates";
+import { formatDate } from "@/lib/dates";
 import { STATUS_LABEL, STATUS_PILL, timelineInfo, type VentureStatus } from "@/lib/ventures";
 
-// Small display pieces shared by the map, its panel and the list view.
+// Small display pieces shared by the map and its panel.
 
 export function StatusPill({ status }: { status: VentureStatus }) {
   return <span className={`pill shrink-0 ${STATUS_PILL[status]}`}>{STATUS_LABEL[status]}</span>;
-}
-
-export function DueLabel({ date, today, done }: { date: string | null; today: string; done?: boolean }) {
-  if (done) return <span className="shrink-0 text-xs font-medium text-success">Done</span>;
-  if (!date) return <span className="shrink-0 text-xs text-faint">No due date</span>;
-  const { text, tone } = followUpLabel(date, today);
-  const color = tone === "overdue" ? "text-danger" : tone === "today" ? "text-warning" : "text-muted";
-  const label =
-    tone === "overdue" ? text : tone === "today" ? "Due today" : text === "Tomorrow" ? "Due tomorrow" : `Due ${text}`;
-  return <span className={`shrink-0 text-xs font-medium ${color}`}>{label}</span>;
-}
-
-export function ProgressBar({ done, total, label = "Tasks done" }: { done: number; total: number; label?: string }) {
-  const pct = total ? Math.round((done / total) * 100) : 0;
-  return (
-    <div className="flex items-center gap-3">
-      <div
-        className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={done}
-      >
-        <div
-          className={`h-full rounded-full ${total > 0 && done === total ? "bg-success" : "bg-accent"}`}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      <span className="shrink-0 text-xs tabular-nums text-muted">{total ? `${done}/${total}` : "No tasks"}</span>
-    </div>
-  );
 }
 
 // A venture's timeline is switched off when it has neither date.

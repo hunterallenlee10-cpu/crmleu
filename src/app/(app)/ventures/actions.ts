@@ -9,8 +9,7 @@ import { MAX_CO_LEADS, VENTURE_FIELDS, parseCoLeads, parseVentureForm } from "@/
 import { createClient } from "@/lib/supabase/server";
 
 // Admins fill in what a venture is, its lead and co-leads, and its timeline.
-// RLS enforces the same rule in the database. Tasks on a venture are added
-// with the task actions (see ../tasks/actions.ts).
+// RLS enforces the same rule in the database.
 
 const NEEDS_MIGRATION = "The database needs updating first. Run `npx supabase db push`, then try again.";
 

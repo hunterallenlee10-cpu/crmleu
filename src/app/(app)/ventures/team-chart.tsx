@@ -38,7 +38,6 @@ import { addPromotion, giveSeat, removePromotion, takeSeat } from "./team-action
 export type ChartPerson = OrgPerson & {
   color: string;
   isMe: boolean;
-  openTasks: number;
 };
 
 // A venture's lead seat, the same one the Ventures map shows.
@@ -245,7 +244,7 @@ export function TeamChart({
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted">
-              Who reports to whom, what they lead and how many tasks they have open.
+              Who reports to whom and what they lead.
             </p>
             {isAdmin && (
               <Link href="/admin/team" className="btn btn-secondary">Edit titles and who reports to whom</Link>
@@ -562,10 +561,7 @@ function PersonCard({
   const led = venturesLed(seats.ventures, p.id);
   const reports = node.size - 1;
   const role = p.role === "admin" ? "Admin" : "Team member";
-  const facts = [
-    `${p.openTasks} open task${p.openTasks === 1 ? "" : "s"}`,
-    reports ? `${reports} under them` : null,
-  ].filter(Boolean);
+  const facts = [reports ? `${reports} under them` : null].filter(Boolean);
 
   // While a promotion is being dragged, show which cards can take it.
   const fits = dragging ? canGive(seats, p.id, dragging.seat).ok : false;
