@@ -69,7 +69,6 @@ export function Demos() {
                     >
                       <span className="flex items-center gap-2">
                         <span className="truncate text-sm font-medium text-fg group-hover:underline">{d.name}</span>
-                        {d.live && <span className="pill pill-success">Live</span>}
                         <ExternalLink aria-hidden="true" className="size-3.5 shrink-0 text-faint" strokeWidth={1.75} />
                         <span className="sr-only">(opens in a new tab)</span>
                       </span>
