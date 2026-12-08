@@ -7,13 +7,12 @@ export type Demo = {
   niche: string;
   url: string;
   place?: string;
-  live?: boolean; // a client's real site on their own domain, not a sample
 };
 
 export type DemoGroup = { niche: string; demos: Demo[] };
 
 export const DEMOS: Demo[] = [
-  { name: "Mike's Automotive Detailing", niche: "Auto Detailing & Wraps", url: "https://www.mikesautomotivedetailingmd.com", place: "Leonardtown, MD", live: true },
+  { name: "Mike's Automotive Detailing", niche: "Auto Detailing & Wraps", url: "https://www.mikesautomotivedetailingmd.com", place: "Leonardtown, MD" },
   { name: "Redline Detail Studio", niche: "Auto Detailing & Wraps", url: "https://bring-it-dirty-detailing.vercel.app", place: "Frederick, MD" },
   { name: "Digital Skinz", niche: "Auto Detailing & Wraps", url: "https://skinz-seven.vercel.app", place: "Central Virginia" },
   { name: "Mobile Detailing Template", niche: "Auto Detailing & Wraps", url: "https://detail-theater.vercel.app" },
@@ -24,7 +23,7 @@ export const DEMOS: Demo[] = [
 
   { name: "Aurelle Dental", niche: "Dental", url: "https://aurelle-dental-swart.vercel.app", place: "Baltimore & Frederick, MD" },
 
-  { name: "Investing Mastery Signals", niche: "Finance & Investing", url: "https://www.investingmasterysignals.com", live: true },
+  { name: "Investing Mastery Signals", niche: "Finance & Investing", url: "https://www.investingmasterysignals.com" },
 
   { name: "Northfield Heating & Air", niche: "HVAC & Plumbing", url: "https://hvactemplate.vercel.app", place: "Frederick, MD" },
   { name: "C.L. Hibbard", niche: "HVAC & Plumbing", url: "https://cl-hvac.vercel.app", place: "Hyattsville, MD" },
@@ -32,7 +31,7 @@ export const DEMOS: Demo[] = [
   { name: "Sage & Stone", niche: "Landscaping", url: "https://landscapingtemplate-eight.vercel.app", place: "St. Mary's County, MD" },
   { name: "Copperleaf Grounds Co.", niche: "Landscaping", url: "https://boltlandscaping.vercel.app", place: "West Chester, PA" },
 
-  { name: "Terps Fostering Futures", niche: "Nonprofits", url: "https://www.terpsfosteringfutures.com", place: "University of Maryland", live: true },
+  { name: "Terps Fostering Futures", niche: "Nonprofits", url: "https://www.terpsfosteringfutures.com", place: "University of Maryland" },
 
   { name: "Pelican Power Wash", niche: "Pressure Washing", url: "https://pelicanpowerwash.vercel.app", place: "St. Mary's County, MD" },
 
@@ -42,7 +41,7 @@ export const DEMOS: Demo[] = [
   { name: "Casa Esmeralda", niche: "Real Estate & Rentals", url: "https://casa-esmeralda-ridge.vercel.app", place: "Herradura, Costa Rica" },
 
   { name: "Sweetbay Restaurant & Bar", niche: "Restaurants & Food", url: "https://sweetbay-restaurant-concept.vercel.app", place: "Leonardtown, MD" },
-  { name: "Brix Brewhouse", niche: "Restaurants & Food", url: "https://brixbrewhouse.com", place: "Brodheadsville, PA", live: true },
+  { name: "Brix Brewhouse", niche: "Restaurants & Food", url: "https://brixbrewhouse.com", place: "Brodheadsville, PA" },
   { name: "Pearl Bakery", niche: "Restaurants & Food", url: "https://pearl-bakery-site.vercel.app", place: "Leonardtown, MD" },
 
   { name: "Style by Dawn", niche: "Retail & Shops", url: "https://style-by-dawn.vercel.app", place: "Leonardtown, MD" },
@@ -57,7 +56,7 @@ export const DEMOS: Demo[] = [
   { name: "Shawn Knott Pitching & Hitting", niche: "Sports & Fitness", url: "https://skb-concept.vercel.app", place: "Hollywood, MD" },
   { name: "train. Private Gym", niche: "Sports & Fitness", url: "https://train-ocmd-concept.vercel.app", place: "Ocean City, MD" },
 
-  { name: "Two Roads Travel Service", niche: "Travel", url: "https://tworoadstravelservice.com", live: true },
+  { name: "Two Roads Travel Service", niche: "Travel", url: "https://tworoadstravelservice.com" },
 ];
 
 // "www.example.com/" -> "example.com", for showing under the name.
