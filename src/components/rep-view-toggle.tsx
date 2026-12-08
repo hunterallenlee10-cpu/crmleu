@@ -57,7 +57,7 @@ export function RepViewBanner() {
           <Eye aria-hidden="true" className="size-4 shrink-0 text-muted" strokeWidth={1.75} />
           <span>
             <span className="font-medium">Rep view.</span>{" "}
-            <span className="text-muted">You&apos;re seeing the app the way a sales rep does, with your own leads and tasks.</span>
+            <span className="text-muted">You&apos;re seeing the app the way a sales rep does, with your own leads.</span>
           </span>
         </p>
         <button

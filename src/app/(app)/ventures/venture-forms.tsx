@@ -11,8 +11,6 @@ import {
   VENTURE_STATUSES,
   type VentureStatus,
 } from "@/lib/ventures";
-import { createTask } from "../tasks/actions";
-import { DueDateField } from "../tasks/task-form";
 import { updateVenture } from "./actions";
 
 export type Person = { id: string; name: string };
@@ -227,47 +225,5 @@ function TimelineFields({ id, start, target }: { id: (name: string) => string; s
         </div>
       </div>
     </div>
-  );
-}
-
-// Admin only: add a task straight onto a venture.
-export function QuickAddTask({ ventureId, people }: { ventureId: string; people: Person[] }) {
-  const [state, action, pending] = useActionState(createTask, undefined);
-  const id = (name: string) => `quick-${name}-${ventureId}`;
-  const value = (name: string) => (state?.error ? (state.fields?.[name] ?? "") : "");
-
-  // React empties the form after each task is added; after an error it's
-  // re-filled with what was typed.
-  return (
-    <form action={action} className="space-y-3" key={state?.error ? JSON.stringify(state.fields) : "fresh"}>
-      <input type="hidden" name="venture_id" value={ventureId} />
-      <input type="hidden" name="details" value="" />
-      <div>
-        <label htmlFor={id("title")} className="sr-only">New task</label>
-        <input
-          id={id("title")}
-          name="title"
-          required
-          maxLength={200}
-          className="input"
-          placeholder="What needs doing?"
-          defaultValue={value("title")}
-          autoComplete="off"
-        />
-      </div>
-      <div>
-        <label htmlFor={id("assignee_id")} className="label">Assign to</label>
-        <select id={id("assignee_id")} name="assignee_id" className="input" defaultValue={value("assignee_id")}>
-          <option value="">Whole team</option>
-          {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-      </div>
-      <DueDateField id={id("due_date")} initial={value("due_date")} />
-      <FormMessage state={state?.error ? state : undefined} />
-      {state?.message && <p role="status" className="text-xs text-success">Task added.</p>}
-      <button type="submit" disabled={pending} className="btn btn-secondary w-full">
-        {pending ? "Adding…" : "+ Add task"}
-      </button>
-    </form>
   );
 }

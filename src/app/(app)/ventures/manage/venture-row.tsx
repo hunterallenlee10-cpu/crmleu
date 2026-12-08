@@ -8,12 +8,10 @@ import { addVenture, moveVenture, removeVenture, renameVenture } from "./actions
 
 export function VentureRow({
   venture,
-  tasks,
   isFirst,
   isLast,
 }: {
   venture: Pick<Venture, "id" | "name">;
-  tasks: number;
   isFirst: boolean;
   isLast: boolean;
 }) {
@@ -40,8 +38,7 @@ export function VentureRow({
   }
 
   function remove() {
-    const note = tasks ? ` Its ${tasks} task${tasks === 1 ? "" : "s"} will stay on the Tasks page without a venture.` : "";
-    if (!confirm(`Remove "${venture.name}" from the map?${note}`)) return;
+    if (!confirm(`Remove "${venture.name}" from the map?`)) return;
     run(() => removeVenture(venture.id));
   }
 
@@ -61,9 +58,6 @@ export function VentureRow({
         {changed && (
           <button type="submit" disabled={isPending} className="btn btn-primary">Save</button>
         )}
-        <span className="w-20 text-right text-xs text-muted">
-          {tasks} task{tasks === 1 ? "" : "s"}
-        </span>
         <div className="flex gap-1">
           <button
             type="button"

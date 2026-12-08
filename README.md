@@ -15,11 +15,7 @@ Permissions are enforced by Postgres row-level security (RLS) and triggers, not 
   - They can't reassign or delete leads.
   - They can't edit or delete activity entries.
   - They can't change their own role or commission rate.
-- **Tasks** are visible to the whole team. Only admins create, edit, assign or delete them.
-  - A rep can tick off (or un-tick) tasks assigned to them, and tasks for the whole team.
-  - They can see, but not tick off, tasks assigned to someone else.
-  - On an "everyone has to check this off" task, each rep can only tick (or un-tick) their own box.
-- **Ventures** (the branches on the Ventures map) are visible to the whole team. Only admins add, edit, reorder or remove them. Removing a venture keeps its tasks; they just lose their venture.
+- **Ventures** (the branches on the Ventures map) are visible to the whole team. Only admins add, edit, reorder or remove them.
   - Each venture has one **lead** and up to two **co-leads**. Everyone can see them; only admins change them. The lead can't also be a co-lead.
 - **Admins** can see and do everything.
 - **No public sign-up.** The admin invites people with a one-time link (or by email once custom SMTP is set up), and every new user starts as a rep.
@@ -198,39 +194,25 @@ Admins get an **Admin** tab with four pages:
   A Notes column becomes a note in each lead's history. Won rows without a won date count as won on the day you import. Up to 5,000 rows per file.
 - **Export CSV:** downloads every lead with its owner. Only admins can download it.
 
-**Tasks** (in the main nav, for everyone):
-- Admins add a task with **+ New task**: a title, optional details, an optional due date, and who it's for (one person, or **Whole team**).
-- **Everyone has to check this off:** a switch that appears when a task is for the **Whole team**.
-  - **Off:** the task is done as soon as anyone ticks it.
-  - **On:** each rep ticks it off for themselves, and the task is only done once every rep has. The task lists each rep with ✓ or ○ and shows "3 of 5 done".
-  - "Every rep" means the active reps who were on the team when the task was added. People who join later aren't asked to do it, and deactivating someone stops a task from waiting on them. Admins don't tick these; they just watch the progress.
-  - You can flip the switch when editing a task too.
-- Everyone sees every task, grouped by person, with **Everyone / Mine** filters. Overdue tasks show in red.
-- Ticking a task off records who did it and when. Done tasks stay listed under each person for 30 days.
-- Admins can edit, reassign or delete any task, and tick off anyone's.
-- Each person's open tasks (theirs plus whole-team ones) also show at the top of **Today**.
-
 **Ventures** (in the main nav, for everyone):
 - One page, no tabs: the **map** on top and the **Team** org chart right under it. (Old `?view=list` and `?view=team` links still work; the second jumps to the Team chart.)
-- On the **map**, LEU sits in the middle and each venture (Websites, SEO / Google Rank, Ads, Crypto, Clothes...) is a branch around it. A busy branch is thicker and brighter, and a venture with no tasks is a faint dashed line.
-- **Dots are tasks** on that venture, coloured by who they're assigned to (grey for the whole team). The rings show when they're due: **Due now** (overdue or today) right by LEU, then **This week**, **This month**, **Later**, and **No date** out at the tip. Overdue dots get a red ring, and finished tasks join the core.
-- **Hover a venture's name** for its bubble: what the venture is, its lead and co-leads, its timeline (start → target date, how far along, days left), its status (Idea, Building, Live, Paused), and its tasks (progress, overdue count, what's next). **Open** shows it in the side panel; admins press **Edit** (or **Fill in details**) to change any of it.
-- The side panel shows the overview (open, overdue and done counts, what's due this week, every venture's progress), one venture (details, its tasks with checkboxes, and for admins **Add a task**), or one task (admins get **Edit** and **Delete** there: title, details, venture, who it's for and due date). Hover a dot for its title and due date, click it to tick it off. On wide screens the panel is as tall as the map and scrolls inside.
-- Admins press **+** on a branch to add a task there, or pick a **Venture** when adding a task on the **Tasks** page. Venture tasks are ordinary tasks: they show on the Tasks page and on each person's **Today** page too.
-- **Manage ventures** (admins) renames, reorders, adds or removes branches. Everything else about a venture and its tasks is edited right on the map.
-- Pick a person above the map to fade everyone else's dots. Phones get the same map (with bigger labels); tap a branch or dot and its details open below the map.
-- **Team** (under the map) is the org chart: who reports to whom, each person's title, the ventures they lead (with their status colour) and how many open tasks they have. Everyone can see it; admins set titles and managers on **Admin → Team**. People with no manager and nobody under them are listed under "Not placed under anyone yet". On phones it's an indented list.
+- On the **map**, LEU sits in the middle and each venture (Websites, SEO / Google Rank, Ads, Crypto, Clothes...) is a branch around it. A venture that is Building or Live gets a solid, brighter branch; an Idea or Paused one is a faint dashed line.
+- **Hover a venture's name** for its bubble: what the venture is, its lead and co-leads, its timeline (start → target date, how far along, days left), and its status (Idea, Building, Live, Paused). **Open** shows it in the side panel; admins press **Edit** (or **Fill in details**) to change any of it.
+- The side panel shows the overview (how many ventures are at each status, and every venture with who runs it) or one venture (its details, lead, co-leads and timeline). On wide screens the panel is as tall as the map and scrolls inside.
+- **Manage ventures** (admins) renames, reorders, adds or removes branches. Everything else about a venture is edited right on the map.
+- Phones get the same map (with bigger labels); tap a branch and its details open below the map.
+- **Team** (under the map) is the org chart: who reports to whom, each person's title, and the ventures they lead (with their status colour). Everyone can see it; admins set titles and managers on **Admin → Team**. People with no manager and nobody under them are listed under "Not placed under anyone yet". On phones it's an indented list.
 - **Leads and co-leads:** in a venture's **Edit details**, pick its **Lead** and tick off up to two **Co-leads**. Co-leads show when you open a venture (its bubble, side panel and the list view); they aren't on the Team chart.
 - **Promotions up for grabs** (on the Team chart) lists what's still open: title promotions (**President**, **CFO**, **Sales Manager** and any an admin adds) until someone has that title, then a **"<venture> Lead"** for each venture with no lead. It reads the same data as the map, so the two always match.
   - Admins press **+ New promotion** at the end of the list, type it (e.g. "Head of Marketing") and press **Add**. It goes straight onto the board for everyone. The **×** next to a title promotion takes it off the board (anyone who already has that title keeps it). Venture lead seats come and go with their venture, so they have no ×.
   - Admins **drag a promotion onto someone's card** to give it to them (on phones, press and hold, then drag). Or tap it, then press **Give** on their card. A venture lead shows up on the map straight away; a title promotion becomes their title. **Undo** appears after each change.
   - The **×** next to someone's title or a venture lead badge takes it back, and it goes back on the list.
   - When the `venture_co_leads` migration runs, anyone whose title is already "<venture> Lead" (or "<venture> Co-Lead") is put on that venture as its lead (or a co-lead), if the seat is free.
-- Ventures replaced the old Projects page. When the `ventures` migration runs, each project is copied into a task on its venture (its checklist goes into the task's details, and a fully ticked project becomes a done task). The old `projects` tables are kept, unused, as an archive. Old `/projects` links redirect to `/ventures`.
+- Ventures replaced the old Projects page. When the `ventures` migration runs, each project is copied into a task on its venture. Tasks have since been removed from the app; the `tasks` and old `projects` tables are kept, unused, as an archive. Old `/projects` links redirect to `/ventures`.
 
 ### Rep view (admins)
 
-The **Rep view** switch in the header (an eye icon on phones) shows the whole app the way a sales rep sees it: no Admin pages or admin-only buttons, the rep versions of Leads, Tasks, Ventures and lead pages, and a banner saying you're in Rep view with **Back to admin view**. It uses your own leads and tasks as the rep's. It's a cookie that only ever takes permissions away (the database still knows you're an admin), and it turns off when you sign out or close the browser. Switching it on from an Admin page takes you to Today.
+The **Rep view** switch in the header (an eye icon on phones) shows the whole app the way a sales rep sees it: no Admin pages or admin-only buttons, the rep versions of Leads, Ventures and lead pages, and a banner saying you're in Rep view with **Back to admin view**. It uses your own leads as the rep's. It's a cookie that only ever takes permissions away (the database still knows you're an admin), and it turns off when you sign out or close the browser. Switching it on from an Admin page takes you to Today.
 
 ### The Today page (everyone)
 
@@ -268,7 +250,7 @@ The database tests (`supabase/tests/*.test.sql`) prove that:
 - an admin can see, reassign and delete anything;
 - duplicates are blocked: the same phone in any format, or the same business name and city;
 - Lost requires a reason, Won requires a deal value and sets the won date (going back to Won within 7 days of leaving it keeps the old date), and stage changes are logged;
-- every active member sees every task, only an admin can create, edit or delete one, and a rep can tick off only their own or whole-team tasks;
+- (the `tasks` tables are no longer used by the app, but their rules are still tested:) every active member sees every task, only an admin can create, edit or delete one, and a rep can tick off only their own or whole-team tasks;
 - an "everyone" task is only done once every rep has ticked it, and each rep can only tick their own box;
 - a rep only sees projects assigned to them, can tick their checklist items but not add, rename or delete them, and can't create, edit or delete projects (the archived Projects tables);
 - everyone on the team can read the ventures and their tasks, only an admin can change a venture or move a task between ventures, names are unique and can't be blank, timelines can't end before they start, and removing a venture keeps its tasks;
@@ -290,10 +272,9 @@ src/lib/dates.ts        "today" and follow-up dates in America/New_York
 src/app/(app)/today     overdue + due-today follow-ups, newly assigned leads
 src/app/(app)/leads     leads list (mine or the team's), new lead, lead detail (edit, call/text, log, follow-up, stage, history)
 src/app/(app)/pipeline  kanban board (press-and-hold to drag on phones)
-src/app/(app)/tasks     team task list (admins assign; everyone ticks off their own)
 src/app/(app)/ventures  ventures map (hover bubble, side panel), list, team chart (add promotions, drag them onto people), edit ventures (admins)
 src/lib/ventures.ts     venture validation, statuses, timeline maths
-src/lib/venture-map.ts  where each branch, label, ring and task dot goes on the map
+src/lib/venture-map.ts  where each branch, label and ring goes on the map
 src/lib/promotions.ts   which promotions are up for grabs (title promotions and venture lead seats)
 src/app/(app)/admin     dashboard, team, CSV import (admins only)
 src/app/api/export      CSV export (admins only)

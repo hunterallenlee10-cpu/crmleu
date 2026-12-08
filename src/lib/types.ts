@@ -100,29 +100,6 @@ export function stageLabel(stage: Stage) {
   return STAGES.find((s) => s.value === stage)?.label ?? RETIRED_STAGE_LABELS[stage] ?? stage;
 }
 
-export type Task = {
-  id: string;
-  title: string;
-  details: string | null;
-  assignee_id: string | null; // null = whole team
-  everyone_must_complete: boolean; // whole-team task every rep ticks off for themselves
-  due_date: string | null; // YYYY-MM-DD
-  venture_id: string | null;
-  created_by: string | null;
-  completed_at: string | null;
-  completed_by: string | null;
-  created_at: string;
-  updated_at: string;
-};
-
-// From everyone_task_progress(): one row per rep who has to tick an everyone task.
-export type EveryoneProgress = {
-  task_id: string;
-  user_id: string;
-  full_name: string;
-  checked_at: string | null;
-};
-
 // From the team_members view: names only, readable by everyone on the team.
 export type TeamMember = {
   id: string;
@@ -134,7 +111,7 @@ export type TeamMember = {
   reports_to?: string | null;
 };
 
-// A big branch of LEU; a spoke on the Ventures map. Tasks hang off it.
+// A big branch of LEU; a spoke on the Ventures map.
 export type Venture = {
   id: string;
   name: string;

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AlarmClock, CircleAlert, Inbox, ListChecks, type LucideIcon } from "lucide-react";
+import { AlarmClock, CircleAlert, Inbox, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { z } from "zod";
 import { LeadRow } from "@/components/lead-row";
@@ -7,10 +7,8 @@ import { getProfile } from "@/lib/auth";
 import { addDays, todayNY } from "@/lib/dates";
 import { DEFAULT_PERIOD, METRICS, PERIODS, toBoardRows, toFeedItems, toLeadCounts, toWeeklyTouches, type Metric, type Period } from "@/lib/leaderboard";
 import { createClient } from "@/lib/supabase/server";
-import { getEveryoneProgress } from "@/lib/tasks";
 import { getTeamMembers } from "@/lib/team";
-import type { Lead, Task } from "@/lib/types";
-import { TaskItem } from "../tasks/task-item";
+import type { Lead } from "@/lib/types";
 import { Demos } from "./demos";
 import { Announcements, type Announcement, type SeenCount } from "./announcements";
 import { Leaderboard } from "./leaderboard";
@@ -48,20 +46,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     .order("next_follow_up", { ascending: true, nullsFirst: false })
     .returns<Lead[]>();
 
-  // My open tasks, plus ones for the whole team.
-  const tasksQuery = supabase
-    .from("tasks")
-    .select("*")
-    .is("completed_at", null)
-    .or(`assignee_id.is.null,assignee_id.eq.${profile.id}`)
-    .order("due_date", { ascending: true, nullsFirst: false })
-    .order("created_at")
-    .returns<Task[]>();
-
-  const [{ data }, { data: taskData }, { data: ventureRows }, members, boardRes, feedRes, newsRes, leadCountRes, weeklyRes] = await Promise.all([
+  const [{ data }, members, boardRes, feedRes, newsRes, leadCountRes, weeklyRes] = await Promise.all([
     leadsQuery,
-    tasksQuery,
-    supabase.from("ventures").select("id, name"),
     getTeamMembers(supabase),
     // The whole team. These only return names and counts for other people's work.
     supabase.rpc("team_leaderboard", { p_period: period }),
@@ -75,13 +61,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     supabase.rpc("team_lead_counts", { p_limit: 3 }),
     supabase.rpc("team_weekly_touches"),
   ]);
-  // Everyone tasks only show for reps who still have to tick them.
-  const progress = await getEveryoneProgress(supabase, taskData ?? []);
-  const tasks = (taskData ?? []).filter(
-    (t) => !t.everyone_must_complete || progress[t.id]?.some((p) => p.user_id === profile.id && !p.checked_at),
-  );
   const names = Object.fromEntries(members.map((m) => [m.id, m.full_name]));
-  const ventures = (ventureRows ?? []).map((v) => ({ id: v.id as string, name: v.name as string }));
 
   const board = toBoardRows(boardRes.data);
   const feed = toFeedItems(feedRes.data);
@@ -129,35 +109,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-10">
-          {tasks.length > 0 && (
-            <section className="space-y-3">
-              <h2 className="flex items-center gap-2 text-sm font-semibold">
-                <ListChecks aria-hidden="true" className="size-4 text-muted" strokeWidth={1.75} />
-                Tasks <span className="count">{tasks.length}</span>
-                <Link href="/tasks" className="ml-auto text-label font-medium text-muted underline-offset-4 hover:text-fg hover:underline">
-                  All tasks
-                </Link>
-              </h2>
-              <ul className="space-y-2">
-                {tasks.map((t) => (
-                  <TaskItem
-                    key={t.id}
-                    task={t}
-                    canCheck
-                    progress={progress[t.id]}
-                    meId={profile.id}
-                    isAdmin={false}
-                    assignees={[]}
-                    ventures={ventures}
-                    names={names}
-                    today={today}
-                    showAssignee={t.assignee_id === null && !t.everyone_must_complete}
-                  />
-                ))}
-              </ul>
-            </section>
-          )}
-
           {/* Empty sections render nothing, so the board moves up when nothing is due. */}
           <Section title="Overdue" count={overdue.length} icon={CircleAlert} tone="text-danger" leads={overdue} today={today} />
           <Section title="Due today" count={dueToday.length} icon={AlarmClock} tone="text-warning" leads={dueToday} today={today} />

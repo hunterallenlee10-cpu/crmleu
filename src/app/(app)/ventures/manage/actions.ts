@@ -89,7 +89,6 @@ export async function moveVenture(id: string, direction: "up" | "down"): Promise
   return done();
 }
 
-// Its tasks stay on the task list, just without a venture.
 export async function removeVenture(id: string): Promise<Result> {
   await requireAdmin();
   if (!VentureId.safeParse(id).success) return { error: "Venture not found." };

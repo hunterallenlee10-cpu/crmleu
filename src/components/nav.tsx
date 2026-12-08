@@ -4,7 +4,6 @@ import {
   CalendarCheck,
   KanbanSquare,
   Orbit,
-  ListChecks,
   SlidersHorizontal,
   SquarePlus,
   Users,
@@ -20,7 +19,6 @@ const REP_ITEMS: NavItem[] = [
   { href: "/today", label: "Today" },
   { href: "/leads", label: "Leads" },
   { href: "/pipeline", label: "Pipeline" },
-  { href: "/tasks", label: "Tasks" },
   { href: "/ventures", label: "Ventures" },
   { href: "/leads/new", label: "+ New" },
 ];
@@ -31,7 +29,6 @@ const ICONS: Record<string, LucideIcon> = {
   "/today": CalendarCheck,
   "/leads": Users,
   "/pipeline": KanbanSquare,
-  "/tasks": ListChecks,
   "/ventures": Orbit,
   "/leads/new": SquarePlus,
   "/admin": SlidersHorizontal,

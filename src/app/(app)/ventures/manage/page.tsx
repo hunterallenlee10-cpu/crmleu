@@ -10,15 +10,7 @@ export const metadata: Metadata = { title: "Edit ventures" };
 export default async function ManageVenturesPage() {
   await requireAdmin();
   const supabase = await createClient();
-  const [{ data: ventures }, { data: tasks }] = await Promise.all([
-    supabase.from("ventures").select("id, name").order("position").order("created_at"),
-    supabase.from("tasks").select("venture_id").not("venture_id", "is", null),
-  ]);
-
-  const counts = new Map<string, number>();
-  for (const t of tasks ?? []) {
-    if (t.venture_id) counts.set(t.venture_id, (counts.get(t.venture_id) ?? 0) + 1);
-  }
+  const { data: ventures } = await supabase.from("ventures").select("id, name").order("position").order("created_at");
   const list = ventures ?? [];
 
   return (
@@ -41,16 +33,12 @@ export default async function ManageVenturesPage() {
               <VentureRow
                 key={v.id}
                 venture={v}
-                tasks={counts.get(v.id) ?? 0}
                 isFirst={i === 0}
                 isLast={i === list.length - 1}
               />
             ))}
           </ol>
         )}
-        <p className="text-xs text-muted">
-          Removing a venture keeps its tasks. They stay on the Tasks page without a venture.
-        </p>
       </section>
 
       <section className="card">
