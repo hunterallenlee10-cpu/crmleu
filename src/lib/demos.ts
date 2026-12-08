@@ -53,7 +53,6 @@ export const DEMOS: Demo[] = [
 
   { name: "Disco Lemonade Studio", niche: "Salons", url: "https://disco-lemonade-studio.vercel.app", place: "Leonardtown, MD" },
 
-  { name: "G1 Baseball and Softball Training", niche: "Sports & Fitness", url: "https://g1-baseball.com", live: true },
   { name: "Pinnacle Baseball Academy", niche: "Sports & Fitness", url: "https://pinnaclebaseball.vercel.app", place: "Fredericksburg, VA" },
   { name: "Shawn Knott Pitching & Hitting", niche: "Sports & Fitness", url: "https://skb-concept.vercel.app", place: "Hollywood, MD" },
   { name: "train. Private Gym", niche: "Sports & Fitness", url: "https://train-ocmd-concept.vercel.app", place: "Ocean City, MD" },
