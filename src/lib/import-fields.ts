@@ -7,7 +7,7 @@ import { STAGES, type ServiceInterest, type Stage } from "@/lib/types";
 export type ImportFieldKey =
   | "business_name" | "contact_name" | "phone" | "email" | "website" | "city" | "state"
   | "niche" | "service_interest" | "stage" | "deal_value" | "spec_site_url"
-  | "next_follow_up" | "do_not_contact" | "lost_reason" | "won_date" | "notes";
+  | "next_follow_up" | "lost_reason" | "won_date" | "notes";
 
 export type ImportRow = Partial<Record<ImportFieldKey, string>>;
 
@@ -25,7 +25,6 @@ export const IMPORT_FIELDS: { key: ImportFieldKey; label: string; aliases: strin
   { key: "deal_value", label: "Deal value", aliases: ["deal value", "value", "amount", "price", "deal"] },
   { key: "spec_site_url", label: "Spec site URL", aliases: ["spec site", "spec", "spec url", "spec site url", "demo", "demo site"] },
   { key: "next_follow_up", label: "Next follow-up date", aliases: ["follow up", "next follow up", "follow up date", "next contact", "next step date", "followup"] },
-  { key: "do_not_contact", label: "Do not contact (yes/no)", aliases: ["dnc", "do not contact", "do not call"] },
   { key: "lost_reason", label: "Lost reason", aliases: ["lost reason", "reason lost", "reason"] },
   { key: "won_date", label: "Won date", aliases: ["won date", "date won", "closed date", "close date"] },
   { key: "notes", label: "Notes (added to history)", aliases: ["notes", "note", "comments", "comment"] },
@@ -107,8 +106,4 @@ export function parseDate(raw: string | undefined): string | null {
   const date = new Date(Date.UTC(y, m - 1, d));
   if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
   return date.toISOString().slice(0, 10);
-}
-
-export function parseYes(raw: string | undefined): boolean {
-  return ["yes", "y", "true", "1", "x", "dnc", "donotcontact"].includes(squash(raw ?? ""));
 }

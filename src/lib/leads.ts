@@ -72,7 +72,6 @@ const LeadFieldsSchema = z.object({
   deal_value: z.number().min(0, "Deal value can't be negative.").nullable(),
   spec_site_url: optionalText,
   next_follow_up: z.iso.date().nullable(),
-  do_not_contact: z.boolean(),
 });
 
 export type LeadFields = z.infer<typeof LeadFieldsSchema>;
@@ -86,7 +85,6 @@ const LEAD_FORM_FIELDS = [
 export function formFields(formData: FormData): Record<string, string> {
   const fields: Record<string, string> = {};
   for (const name of LEAD_FORM_FIELDS) fields[name] = String(formData.get(name) ?? "");
-  if (formData.get("do_not_contact") === "on") fields.do_not_contact = "on";
   return fields;
 }
 
@@ -107,7 +105,6 @@ export function parseLeadForm(formData: FormData) {
     deal_value: money === "" ? null : Number(money),
     spec_site_url: get("spec_site_url"),
     next_follow_up: get("next_follow_up") || null,
-    do_not_contact: formData.get("do_not_contact") === "on",
   });
 
   if (!parsed.success) {

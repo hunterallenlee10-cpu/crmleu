@@ -5,7 +5,7 @@ import { z } from "zod";
 import { LeadRow } from "@/components/lead-row";
 import { getProfile } from "@/lib/auth";
 import { addDays, todayNY } from "@/lib/dates";
-import { DEFAULT_PERIOD, METRICS, PERIODS, toBoardRows, toFeedItems, toLeadCounts, toWeeklyTouches, type Metric, type Period } from "@/lib/leaderboard";
+import { DEFAULT_PERIOD, METRICS, PERIODS, toBoardRows, toFeedItems, toLeadCounts, type Metric, type Period } from "@/lib/leaderboard";
 import { createClient } from "@/lib/supabase/server";
 import { getTeamMembers } from "@/lib/team";
 import type { Lead } from "@/lib/types";
@@ -46,7 +46,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     .order("next_follow_up", { ascending: true, nullsFirst: false })
     .returns<Lead[]>();
 
-  const [{ data }, members, boardRes, feedRes, newsRes, leadCountRes, weeklyRes] = await Promise.all([
+  const [{ data }, members, boardRes, feedRes, newsRes, leadCountRes] = await Promise.all([
     leadsQuery,
     getTeamMembers(supabase),
     // The whole team. These only return names and counts for other people's work.
@@ -59,7 +59,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
       .limit(ANNOUNCEMENT_LIMIT)
       .returns<Announcement[]>(),
     supabase.rpc("team_lead_counts", { p_limit: 3 }),
-    supabase.rpc("team_weekly_touches"),
   ]);
   const names = Object.fromEntries(members.map((m) => [m.id, m.full_name]));
 
@@ -71,7 +70,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     .map((m) => ({ id: m.id, name: m.id === profile.id ? "You" : m.full_name }))
     .sort((a, b) => (a.name === "You" ? -1 : b.name === "You" ? 1 : 0));
   const leadCounts = toLeadCounts(leadCountRes.data);
-  const weekly = weeklyRes.error ? null : toWeeklyTouches(weeklyRes.data);
   const news = newsRes.data ?? [];
   // "Seen by 4 of 6" under each one. Left off if it can't be loaded.
   const { data: seenRows } = news.length
@@ -116,7 +114,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
           {boardRes.error ? (
             <p className="text-sm text-danger">Couldn&apos;t load the leaderboard.</p>
           ) : (
-            <Leaderboard rows={board} leadCounts={leadCounts} period={period} sort={sort} meId={profile.id} weekly={weekly} today={today} />
+            <Leaderboard rows={board} leadCounts={leadCounts} period={period} sort={sort} meId={profile.id} />
           )}
 
           <Section

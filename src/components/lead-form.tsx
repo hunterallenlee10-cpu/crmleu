@@ -30,7 +30,6 @@ export function LeadForm({
     if (name === "phone") return formatPhone(v as string | null);
     return v == null ? "" : String(v);
   };
-  const dnc = state?.fields ? state.fields.do_not_contact === "on" : (lead?.do_not_contact ?? false);
   // Remount inputs when the values behind them change.
   const key = JSON.stringify(state?.fields ?? lead?.updated_at ?? "");
 
@@ -76,10 +75,6 @@ export function LeadForm({
           />
         </div>
       )}
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-line px-3 transition-colors duration-150 hover:border-line-strong has-[:checked]:border-danger/50 has-[:checked]:bg-danger/[0.06] sm:min-h-10">
-        <input type="checkbox" name="do_not_contact" defaultChecked={dnc} className="size-4 accent-[var(--color-danger-solid)]" />
-        <span>Do not contact</span>
-      </label>
       <FormMessage state={state} />
       <button type="submit" disabled={pending} className="btn btn-primary w-full sm:w-auto">
         {pending ? "Saving…" : submitLabel}

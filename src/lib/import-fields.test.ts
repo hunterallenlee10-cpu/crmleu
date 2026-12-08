@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guessMapping, parseDate, parseMoney, parseServiceInterest, parseStage, parseYes } from "./import-fields";
+import { guessMapping, parseDate, parseMoney, parseServiceInterest, parseStage } from "./import-fields";
 
 describe("guessMapping", () => {
   it("matches common Google Sheet headers", () => {
@@ -48,12 +48,6 @@ describe("other parsers", () => {
   it("parses money", () => {
     expect(parseMoney("$2,500.00")).toBe(2500);
     expect(parseMoney("lots")).toBeNull();
-  });
-  it("parses yes/no", () => {
-    expect(parseYes("Yes")).toBe(true);
-    expect(parseYes("x")).toBe(true);
-    expect(parseYes("no")).toBe(false);
-    expect(parseYes("")).toBe(false);
   });
   it("parses service interest", () => {
     expect(parseServiceInterest("Website")).toBe("website");

@@ -157,7 +157,6 @@ function buildLeads(reps, count) {
       deal_value: null,
       spec_site_url: ["call_booked", "quote_given", "won"].includes(stage) ? `https://spec-${slug}.example.com` : null,
       next_follow_up: null,
-      do_not_contact: rand() < 0.03,
       lost_reason: null,
       won_date: null,
     };

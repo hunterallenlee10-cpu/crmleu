@@ -7,7 +7,6 @@ import {
   parseMoney,
   parseServiceInterest,
   parseStage,
-  parseYes,
   type ImportRow,
 } from "@/lib/import-fields";
 import { normalizeBusinessName, normalizeCity, normalizePhone } from "@/lib/normalize";
@@ -36,7 +35,6 @@ type PreparedLead = {
   deal_value: number | null;
   spec_site_url: string | null;
   next_follow_up: string | null;
-  do_not_contact: boolean;
   lost_reason: string | null;
   won_date: string | null;
   notes: string | null;
@@ -182,7 +180,6 @@ async function prepare(supabase: Supabase, rows: ImportRow[]) {
       deal_value,
       spec_site_url: text("spec_site_url"),
       next_follow_up: parseDate(raw.next_follow_up),
-      do_not_contact: parseYes(raw.do_not_contact),
       lost_reason: stage === "lost" ? text("lost_reason") ?? "Imported as Lost" : null,
       won_date: stage === "won" ? parseDate(raw.won_date) : null,
       notes: text("notes"),
