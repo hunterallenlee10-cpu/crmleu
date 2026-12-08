@@ -50,7 +50,6 @@ export async function GET() {
     "Deal value": l.deal_value,
     "Spec site URL": l.spec_site_url,
     "Next follow-up": l.next_follow_up,
-    "Do not contact": l.do_not_contact ? "Yes" : "No",
     "Lost reason": l.lost_reason,
     "Won date": l.won_date,
     "Created at": l.created_at,

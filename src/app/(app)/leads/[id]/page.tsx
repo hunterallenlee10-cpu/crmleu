@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowUpRight, Ban, Eye, History, Mail, MessageSquare, Phone } from "lucide-react";
+import { ArrowUpRight, Eye, History, Mail, MessageSquare, Phone } from "lucide-react";
 import { notFound } from "next/navigation";
 import { StageBadge } from "@/components/badges";
 import { LeadForm } from "@/components/lead-form";
@@ -108,16 +108,8 @@ export default async function LeadPage({ params }: PageProps<"/leads/[id]">) {
         </div>
       )}
 
-      {/* Call / text, or a do-not-contact warning */}
-      {lead.do_not_contact ? (
-        <div role="alert" className="flex gap-3 rounded-card border border-danger/30 bg-danger/[0.08] p-4 text-danger">
-          <Ban aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={2} />
-          <div>
-            <p className="font-semibold">Do not contact</p>
-            <p className="mt-0.5 text-label">This business asked not to be contacted. Don&apos;t call or text them.</p>
-          </div>
-        </div>
-      ) : !canEdit ? null : tel ? (
+      {/* Call / text */}
+      {!canEdit ? null : tel ? (
         <div className="grid grid-cols-2 gap-3">
           <a href={`tel:${tel}`} className="btn btn-primary min-h-12 text-base sm:min-h-12"><Phone aria-hidden="true" className="size-4" strokeWidth={2} />Call</a>
           <a href={`sms:${tel}`} className="btn btn-secondary min-h-12 text-base sm:min-h-12"><MessageSquare aria-hidden="true" className="size-4" strokeWidth={2} />Text</a>
@@ -220,7 +212,6 @@ function ReadOnlyDetails({ lead, owner }: { lead: Lead; owner: string }) {
     ["Service interest", SERVICE_INTERESTS.find((s) => s.value === lead.service_interest)?.label],
     ["Deal value", lead.deal_value != null ? `$${Number(lead.deal_value).toLocaleString("en-US")}` : null],
     ["Spec site", lead.spec_site_url],
-    ["Do not contact", lead.do_not_contact ? "Yes" : "No"],
   ];
   return (
     <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2">

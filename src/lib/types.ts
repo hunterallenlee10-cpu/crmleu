@@ -60,7 +60,6 @@ export type Lead = {
   deal_value: number | null;
   spec_site_url: string | null;
   next_follow_up: string | null; // YYYY-MM-DD
-  do_not_contact: boolean;
   lost_reason: string | null;
   won_date: string | null; // YYYY-MM-DD
   created_at: string;
