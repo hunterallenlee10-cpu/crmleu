@@ -11,6 +11,7 @@ import { getEveryoneProgress } from "@/lib/tasks";
 import { getTeamMembers } from "@/lib/team";
 import type { Lead, Task } from "@/lib/types";
 import { TaskItem } from "../tasks/task-item";
+import { Demos } from "./demos";
 import { Announcements, type Announcement, type SeenCount } from "./announcements";
 import { Leaderboard } from "./leaderboard";
 import { SidebarTabs } from "./sidebar-tabs";
@@ -187,6 +188,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
           <SidebarTabs
             newsCount={news.length}
             freshNews={freshNews}
+            demos={<Demos />}
             feed={
               feedRes.error ? (
                 <p className="text-sm text-danger">Couldn&apos;t load the team feed.</p>
