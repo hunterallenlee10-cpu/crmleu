@@ -16,12 +16,15 @@ export const DEMOS: Demo[] = [
   { name: "Mike's Automotive Detailing", niche: "Auto Detailing & Wraps", url: "https://www.mikesautomotivedetailingmd.com", place: "Leonardtown, MD", live: true },
   { name: "Redline Detail Studio", niche: "Auto Detailing & Wraps", url: "https://bring-it-dirty-detailing.vercel.app", place: "Frederick, MD" },
   { name: "Digital Skinz", niche: "Auto Detailing & Wraps", url: "https://skinz-seven.vercel.app", place: "Central Virginia" },
+  { name: "Mobile Detailing Template", niche: "Auto Detailing & Wraps", url: "https://detail-theater.vercel.app" },
 
   { name: "Marque & Mile", niche: "Car Dealerships", url: "https://rocha-nu.vercel.app", place: "Denver, CO" },
 
   { name: "Ashton Innovations", niche: "Drywall & Painting", url: "https://ashton-innovations.vercel.app", place: "Fredericksburg, VA" },
 
   { name: "Aurelle Dental", niche: "Dental", url: "https://aurelle-dental-swart.vercel.app", place: "Baltimore & Frederick, MD" },
+
+  { name: "Investing Mastery Signals", niche: "Finance & Investing", url: "https://www.investingmasterysignals.com", live: true },
 
   { name: "Northfield Heating & Air", niche: "HVAC & Plumbing", url: "https://hvactemplate.vercel.app", place: "Frederick, MD" },
   { name: "C.L. Hibbard", niche: "HVAC & Plumbing", url: "https://cl-hvac.vercel.app", place: "Hyattsville, MD" },
