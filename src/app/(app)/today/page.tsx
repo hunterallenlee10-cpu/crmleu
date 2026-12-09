@@ -5,7 +5,7 @@ import { z } from "zod";
 import { LeadRow } from "@/components/lead-row";
 import { getProfile } from "@/lib/auth";
 import { addDays, todayNY } from "@/lib/dates";
-import { DEFAULT_PERIOD, METRICS, PERIODS, toBoardRows, toFeedItems, toLeadCounts, type Metric, type Period } from "@/lib/leaderboard";
+import { DEFAULT_PERIOD, METRICS, PERIODS, metricsFor, toBoardRows, toFeedItems, toLeadCounts, withAllTimeRevenue, type Metric, type Period } from "@/lib/leaderboard";
 import { createClient } from "@/lib/supabase/server";
 import { getTeamMembers } from "@/lib/team";
 import type { Lead } from "@/lib/types";
@@ -31,7 +31,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
 
   const sp = await searchParams;
   const period: Period = PERIODS.find((p) => p.value === sp.board)?.value ?? DEFAULT_PERIOD;
-  const sort: Metric = METRICS.find((m) => m.value === sp.sort)?.value ?? "points";
+  const wanted = METRICS.find((m) => m.value === sp.sort)?.value ?? "points";
+  // The All time board has no separate all-time column; Revenue is the same number.
+  const sort: Metric = metricsFor(period).some((m) => m.value === wanted) ? wanted : "revenue";
   // The team feed can be narrowed to one person (?feed=<their id>).
   const feedPerson = typeof sp.feed === "string" && z.guid().safeParse(sp.feed).success ? sp.feed : "";
 
@@ -46,11 +48,13 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     .order("next_follow_up", { ascending: true, nullsFirst: false })
     .returns<Lead[]>();
 
-  const [{ data }, members, boardRes, feedRes, newsRes, leadCountRes] = await Promise.all([
+  const [{ data }, members, boardRes, allTimeRes, feedRes, newsRes, leadCountRes] = await Promise.all([
     leadsQuery,
     getTeamMembers(supabase),
     // The whole team. These only return names and counts for other people's work.
     supabase.rpc("team_leaderboard", { p_period: period }),
+    // All-time revenue shows beside the day, week and month numbers.
+    period === "all" ? null : supabase.rpc("team_leaderboard", { p_period: "all" }),
     supabase.rpc("team_feed", { p_limit: FEED_LIMIT, ...(feedPerson ? { p_user: feedPerson } : {}) }),
     supabase
       .from("announcements")
@@ -62,7 +66,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   ]);
   const names = Object.fromEntries(members.map((m) => [m.id, m.full_name]));
 
-  const board = toBoardRows(boardRes.data);
+  const periodRows = toBoardRows(boardRes.data);
+  const board = withAllTimeRevenue(periodRows, allTimeRes ? toBoardRows(allTimeRes.data) : periodRows);
   const feed = toFeedItems(feedRes.data);
   // Reps are who the feed shows, so they're who you can filter by. You first.
   const feedPeople = members

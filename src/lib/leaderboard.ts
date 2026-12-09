@@ -24,9 +24,10 @@ export type BoardRow = {
   deals_won: number;
   revenue: number;
   sale_bonus: number; // per won deal: dollars over $499, rounded up, summed
+  revenue_all: number; // revenue across all time, whatever the period
 };
 
-export type Metric = "points" | "outreach" | "calls_booked" | "deals_won" | "revenue";
+export type Metric = "points" | "outreach" | "calls_booked" | "deals_won" | "revenue" | "revenue_all";
 
 export const METRICS: { value: Metric; label: string; short: string }[] = [
   { value: "points", label: "Points", short: "Points" },
@@ -34,7 +35,13 @@ export const METRICS: { value: Metric; label: string; short: string }[] = [
   { value: "calls_booked", label: "Calls booked", short: "Booked" },
   { value: "deals_won", label: "Deals won", short: "Won" },
   { value: "revenue", label: "Revenue", short: "Revenue" },
+  { value: "revenue_all", label: "All-time revenue", short: "All-time revenue" },
 ];
+
+// On the All time board, Revenue already is all-time revenue, so the extra
+// column is left out.
+export const metricsFor = (period: Period) =>
+  period === "all" ? METRICS.filter((m) => m.value !== "revenue_all") : METRICS;
 
 // Points come only from closed sales: 100 per deal won, plus a point for every
 // dollar of the sale over $499, rounded up ($750.40 -> 100 + 252). The bonus is
@@ -88,7 +95,14 @@ export function toBoardRows(data: unknown): BoardRow[] {
     deals_won: Number(r.deals_won ?? 0),
     revenue: Number(r.revenue ?? 0),
     sale_bonus: Number(r.sale_bonus ?? 0),
+    revenue_all: Number(r.revenue_all ?? 0),
   }));
+}
+
+// Fills in each rep's all-time revenue from the All time board's rows.
+export function withAllTimeRevenue(rows: BoardRow[], allTime: BoardRow[]): BoardRow[] {
+  const byUser = new Map(allTime.map((r) => [r.user_id, r.revenue]));
+  return rows.map((r) => ({ ...r, revenue_all: byUser.get(r.user_id) ?? 0 }));
 }
 
 // ---------------------------------------------------------------------------

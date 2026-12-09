@@ -7,6 +7,7 @@ import {
   timeAgo,
   toLeadCounts,
   toBoardRows,
+  withAllTimeRevenue,
   type BoardRow,
   type FeedItem,
 } from "./leaderboard";
@@ -19,6 +20,7 @@ const row = (full_name: string, r: Partial<BoardRow> = {}): BoardRow => ({
   deals_won: 0,
   revenue: 0,
   sale_bonus: 0,
+  revenue_all: 0,
   ...r,
 });
 
@@ -55,6 +57,17 @@ describe("leaderOf", () => {
     expect(leaderOf([row("A"), row("B")], "revenue")).toBeNull();
     expect(leaderOf([row("A", { revenue: 5 }), row("B", { revenue: 5 })], "revenue")).toBeNull();
     expect(leaderOf([row("A", { revenue: 5 }), row("B", { revenue: 9 })], "revenue")?.full_name).toBe("B");
+  });
+});
+
+describe("withAllTimeRevenue", () => {
+  it("adds each rep's all-time revenue to the period's rows", () => {
+    const month = [row("A", { user_id: "a", revenue: 500 }), row("B", { user_id: "b" })];
+    const all = [row("A", { user_id: "a", revenue: 2500 }), row("C", { user_id: "c", revenue: 900 })];
+    expect(withAllTimeRevenue(month, all)).toEqual([
+      row("A", { user_id: "a", revenue: 500, revenue_all: 2500 }),
+      row("B", { user_id: "b" }),
+    ]);
   });
 });
 

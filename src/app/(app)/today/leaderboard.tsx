@@ -2,11 +2,11 @@ import { ArrowDown, Users } from "lucide-react";
 import Link from "next/link";
 import {
   DEFAULT_PERIOD,
-  METRICS,
   PERIODS,
   POINTS,
   leaderOf,
   metricValue,
+  metricsFor,
   money,
   rankBy,
   type BoardRow,
@@ -31,7 +31,7 @@ const RANK_STYLES: Record<number, string> = {
 // Opaque, so the sticky name column still covers the numbers scrolling under it.
 const ME_BG = "bg-[color-mix(in_srgb,var(--color-accent)_9%,var(--color-surface))]";
 
-const show = (metric: Metric, n: number) => (metric === "revenue" ? money(n) : n.toLocaleString("en-US"));
+const show = (metric: Metric, n: number) => (metric === "revenue" || metric === "revenue_all" ? money(n) : n.toLocaleString("en-US"));
 
 export function Leaderboard({
   rows,
@@ -47,6 +47,7 @@ export function Leaderboard({
   meId: string;
 }) {
   const ranked = rankBy(rows, sort);
+  const metrics = metricsFor(period);
   const closer = leaderOf(rows, "revenue");
   const href = (p: Period, s: Metric) => {
     const params = new URLSearchParams();
@@ -122,7 +123,7 @@ export function Leaderboard({
             <thead>
               <tr>
                 <th className="sticky left-0 z-[1] text-left">Rep</th>
-                {METRICS.map((m) => (
+                {metrics.map((m) => (
                   <th key={m.value} className="text-right">
                     <Link
                       href={href(period, m.value)}
@@ -158,7 +159,7 @@ export function Leaderboard({
                         </span>
                       </span>
                     </td>
-                    {METRICS.map((m) => {
+                    {metrics.map((m) => {
                       const n = m.value === "points" ? r.points : r[m.value];
                       return (
                         <td
