@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@test.local', '{"full_name":"Admin"}'),
@@ -45,6 +45,12 @@ select results_eq(
     where owner_id = '00000000-0000-0000-0000-0000000000b1'$$,
   $$values (1, 2000.00::numeric)$$,
   'won this month for rep B'
+);
+select results_eq(
+  $$select deals::int, revenue from public.dashboard_won_all_time()
+    where owner_id = '00000000-0000-0000-0000-0000000000a1'$$,
+  $$values (3, 2499.00::numeric)$$,
+  'won all time includes earlier months'
 );
 select results_eq(
   $$select lead_count::int from public.dashboard_stage_counts()

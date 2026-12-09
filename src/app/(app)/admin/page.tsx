@@ -18,22 +18,25 @@ const money = (n: number) =>
 // dashboard_* functions run under RLS, so only admins get everyone's numbers.
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const [team, stageRes, activityRes, wonRes] = await Promise.all([
+  const [team, stageRes, activityRes, wonRes, wonAllRes] = await Promise.all([
     getTeam(supabase),
     supabase.rpc("dashboard_stage_counts"),
     supabase.rpc("dashboard_activity_counts"),
     supabase.rpc("dashboard_won_this_month"),
+    supabase.rpc("dashboard_won_all_time"),
   ]);
   const stageCounts = (stageRes.data ?? []) as StageCount[];
   const activityCounts = (activityRes.data ?? []) as ActivityCount[];
   const won = (wonRes.data ?? []) as WonRow[];
+  const wonAll = (wonAllRes.data ?? []) as WonRow[];
 
   // Rows: everyone who owns leads or did something, plus active reps.
   const people = team.filter(
     (m) =>
       m.active ||
       stageCounts.some((s) => s.owner_id === m.id) ||
-      activityCounts.some((a) => a.user_id === m.id),
+      activityCounts.some((a) => a.user_id === m.id) ||
+      wonAll.some((w) => w.owner_id === m.id),
   );
   const hasUnassigned = stageCounts.some((s) => s.owner_id === null);
 
@@ -46,9 +49,13 @@ export default async function DashboardPage() {
       .filter((a) => a.user_id === userId && (!types || types.includes(a.type)))
       .reduce((sum, a) => sum + Number(a.activity_count), 0);
   const wonFor = (ownerId: string) => won.find((w) => w.owner_id === ownerId);
+  const wonAllFor = (ownerId: string | null) => wonAll.find((w) => w.owner_id === ownerId);
 
   const totalDeals = won.reduce((s, w) => s + Number(w.deals), 0);
   const totalRevenue = won.reduce((s, w) => s + Number(w.revenue), 0);
+  const allTimeDeals = wonAll.reduce((s, w) => s + Number(w.deals), 0);
+  const allTimeRevenue = wonAll.reduce((s, w) => s + Number(w.revenue), 0);
+  const unassignedWon = wonAllFor(null);
   const totalActivities = activityCounts.reduce((s, a) => s + Number(a.activity_count), 0);
 
   const month = new Date(`${todayNY()}T12:00:00Z`).toLocaleDateString("en-US", {
@@ -60,11 +67,22 @@ export default async function DashboardPage() {
     <div className="space-y-10">
       {/* Headline + tiles */}
       <section className="grid gap-px overflow-hidden rounded-card border border-line bg-line lg:grid-cols-4">
-        <div className="flex flex-col justify-between bg-surface p-5 lg:col-span-2">
-          <p className="text-label text-muted">Revenue won in {month}</p>
-          <p className="mt-2 text-xl font-semibold tracking-tight">
-            {money(totalRevenue)}
-          </p>
+        <div className="grid grid-cols-2 gap-px lg:col-span-2">
+          <div className="flex flex-col justify-between bg-surface p-4 sm:p-5">
+            <p className="text-xs leading-snug text-muted sm:text-label">Revenue won in {month}</p>
+            <p className="mt-2 text-xl font-semibold tracking-tight">
+              {money(totalRevenue)}
+            </p>
+          </div>
+          <div className="flex flex-col justify-between bg-surface p-4 sm:p-5">
+            <p className="text-xs leading-snug text-muted sm:text-label">All-time revenue</p>
+            <p className="mt-2 text-xl font-semibold tracking-tight">
+              {money(allTimeRevenue)}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              {allTimeDeals.toLocaleString("en-US")} {allTimeDeals === 1 ? "deal" : "deals"} won
+            </p>
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-px lg:col-span-2">
           <Tile label={`Deals won in ${month}`} value={totalDeals.toLocaleString("en-US")} />
@@ -128,32 +146,48 @@ export default async function DashboardPage() {
         </tbody>
       </Table>
 
-      {/* Won this month */}
-      <Table title={`Won in ${month}`} caption="Deals marked Won this month, by won date.">
+      {/* Won this month and all time */}
+      <Table title="Deals won" caption={`Deals marked Won, in ${month} by won date and all time.`}>
         <thead>
           <tr>
             <Th left>Rep</Th>
-            <Th>Deals</Th>
-            <Th>Revenue</Th>
+            <Th>{month} deals</Th>
+            <Th>{month} revenue</Th>
+            <Th>All-time deals</Th>
+            <Th>All-time revenue</Th>
           </tr>
         </thead>
         <tbody>
           {people.map((m) => {
             const w = wonFor(m.id);
+            const all = wonAllFor(m.id);
             return (
               <tr key={m.id}>
                 <Td left>{m.full_name}</Td>
                 <Td>{Number(w?.deals ?? 0)}</Td>
                 <Td>{money(Number(w?.revenue ?? 0))}</Td>
+                <Td>{Number(all?.deals ?? 0)}</Td>
+                <Td>{money(Number(all?.revenue ?? 0))}</Td>
               </tr>
             );
           })}
+          {unassignedWon && (
+            <tr>
+              <Td left>Unassigned</Td>
+              <Td>{Number(won.find((w) => w.owner_id === null)?.deals ?? 0)}</Td>
+              <Td>{money(Number(won.find((w) => w.owner_id === null)?.revenue ?? 0))}</Td>
+              <Td>{Number(unassignedWon.deals)}</Td>
+              <Td>{money(Number(unassignedWon.revenue))}</Td>
+            </tr>
+          )}
         </tbody>
         <tfoot>
           <tr className="border-t border-line-strong">
             <Td left strong>Total</Td>
             <Td strong>{totalDeals}</Td>
             <Td strong>{money(totalRevenue)}</Td>
+            <Td strong>{allTimeDeals}</Td>
+            <Td strong>{money(allTimeRevenue)}</Td>
           </tr>
         </tfoot>
       </Table>
